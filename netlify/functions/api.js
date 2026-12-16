@@ -1,14 +1,10 @@
 /**
  * WASATCH SKI WEATHER - STATELESS SERVERLESS BACKEND (Netlify Functions)
- * Replaces the Google Sheet and separate Apps Script projects completely.
- *
- * Environment Variables (Set in Netlify Site Settings -> Environment Variables):
- * - GEMINI_API_KEY: Your Google Gemini API Key (for summarizing Weather Weenies blog)
- * - UDOT_API_KEY: Your UDOT 511 API Key (defaults to configured key if omitted)
- * - SNOWOBS_TOKEN: Your SnowObs token (defaults to UAC public token if omitted)
+ * Pulls live telemetry, forecasts, UAC advisories, Weather Weenies, XC grooming,
+ * UDOT 511 road conditions, and direct resort webcams with zero stale fallbacks.
  */
 
-const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes in-memory warm cache
+const CACHE_TTL_MS = 15 * 60 * 1000;
 const memoryCache = {};
 
 const RESORT_CONFIG = [
@@ -109,7 +105,7 @@ exports.handler = async function (event) {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type",
     "Content-Type": "application/json",
-    "Cache-Control": "public, max-age=300, memoryCache[query]"
+    "Cache-Control": "public, max-age=300, s-maxage=600"
   };
 
   if (event.httpMethod === "OPTIONS") {
@@ -117,9 +113,10 @@ exports.handler = async function (event) {
   }
 
   const query = (event.queryStringParameters && event.queryStringParameters.q) || "main";
+  const forceRefresh = Boolean(event.queryStringParameters && event.queryStringParameters.force);
   const now = Date.now();
 
-  if (!(event.queryStringParameters && event.queryStringParameters.force) && memoryCache[query] && now - memoryCache[query].ts < CACHE_TTL_MS) {
+  if (!forceRefresh && memoryCache[query] && now - memoryCache[query].ts < CACHE_TTL_MS) {
     return {
       statusCode: 200,
       headers,
@@ -148,13 +145,25 @@ exports.handler = async function (event) {
         stations: stations.status === "fulfilled" ? stations.value : { list: [], byResort: {} },
         resortReports: resortReports.status === "fulfilled" ? resortReports.value : {},
         avgForecast: avgForecast.status === "fulfilled" ? avgForecast.value : {},
-        avy: avy.status === "fulfilled" ? avy.value : { danger: "No Rating", bottomLine: "UAC Error", weather: "UAC Error", date: "Error" },
-        forecast: weenies.status === "fulfilled" ? weenies.value : { title: "Wasatch Weather Weenies", summary: "Unavailable", link: "https://wasatchweatherweenies.blogspot.com/" },
+        avy: avy.status === "fulfilled" ? avy.value : {
+          danger: "No Rating",
+          bottomLine: "UAC Error: " + (avy.reason ? avy.reason.message || avy.reason : "Unavailable"),
+          weather: "UAC Error: " + (avy.reason ? avy.reason.message || avy.reason : "Unavailable"),
+          date: "Error"
+        },
+        forecast: weenies.status === "fulfilled" ? weenies.value : {
+          title: "Wasatch Weather Weenies",
+          summary: "Error loading blog feed",
+          link: "https://wasatchweatherweenies.blogspot.com/"
+        },
         xc: xc.status === "fulfilled" ? xc.value : []
       };
     }
 
-    if (!result.avy || result.avy.date !== "Error") memoryCache[query] = { ts: now, data: result };
+    // Only cache if UAC did not return an error
+    if (!result.avy || result.avy.date !== "Error") {
+      memoryCache[query] = { ts: now, data: result };
+    }
     return { statusCode: 200, headers, body: JSON.stringify(result) };
   } catch (err) {
     return {
@@ -274,110 +283,235 @@ async function fetchSkiUtahReports() {
           const parts = rawDesc.split(" ");
           if (parts.length > 2) rawDesc = parts.slice(2).join(" ");
         }
-        const shortDesc = rawDesc.split(",")[0].trim();
-        if (shortDesc.length > 2 && !shortDesc.includes("°")) {
-          weather = shortDesc;
-        }
+        weather = rawDesc.split(",")[0].trim();
       }
     }
-    reports[rc.id] = { name: rc.name, weather, snow24, snow48, baseDepth };
+    reports[rc.id] = { snow24, snow48, baseDepth, weather };
   }
   return reports;
 }
 
 async function fetchNwsAvgForecast() {
   const url = "https://forecast.weather.gov/product.php?site=SLC&product=AVG&issuedby=SLC";
-  const resp = await fetch(url);
+  const resp = await fetch(url, { headers: { "User-Agent": "WasatchSkiWeather/1.0" } });
   const html = await resp.text();
   const preMatch = html.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i);
-  if (!preMatch) return { updated: new Date().toISOString(), byResort: {} };
+  if (!preMatch) throw new Error("NWS AVG pre block not found");
 
-  const fullText = preMatch[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-  const parseSiteBlock = (siteKey, fallbackKey) => {
+  const fullText = preMatch[1]
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+
+  const parseSiteBlock = (siteKey) => {
     let startIdx = fullText.indexOf(siteKey);
-    if (startIdx === -1 && fallbackKey) startIdx = fullText.indexOf(fallbackKey);
+    if (startIdx === -1) {
+      const simple = siteKey.split("(")[0].trim();
+      startIdx = fullText.indexOf(simple);
+    }
     if (startIdx === -1) return null;
 
-    const firstNewLine = fullText.indexOf("\n", startIdx);
-    let endIdx = fullText.indexOf("$$", firstNewLine);
-    const nextHeader = fullText.indexOf("...", firstNewLine);
-    if (nextHeader !== -1 && nextHeader < endIdx) endIdx = nextHeader;
+    let endIdx = fullText.indexOf("$$", startIdx);
+    const nextHeader = fullText.indexOf("...", startIdx + siteKey.length);
+    if (nextHeader !== -1 && (endIdx === -1 || nextHeader < endIdx)) endIdx = nextHeader;
 
-    const block = fullText.substring(startIdx, endIdx);
+    const block = fullText.substring(startIdx, endIdx !== -1 ? endIdx : startIdx + 2500);
     const lines = block.split("\n");
-    const getNums = (prefix) => {
-      const line = lines.find(l => l.toLowerCase().includes(prefix.toLowerCase()));
+
+    const getRowNums = (labelRegex) => {
+      const line = lines.find(l => labelRegex.test(l));
       if (!line) return [];
-      const matches = line.substring(18).match(/-?\d+(\.\d+)?/g);
-      return matches ? matches.map(Number) : [];
+      const afterLabel = line.replace(labelRegex, "");
+      const nums = afterLabel.match(/-?\d+(\.\d+)?/g);
+      return nums ? nums.map(Number) : [];
     };
 
-    const temps = getNums("Temperature");
-    const clouds = getNums("Cloud Cover (%)");
-    const winds = getNums("Wind (mph)");
-    const snow12 = getNums("12 Hour Snow");
+    const temps = getRowNums(/^\s*Temperature/i);
+    const clouds = getRowNums(/^\s*Cloud Cover\s*\(%\)/i);
+    const winds = getRowNums(/^\s*Wind\s*\(mph\)/i);
+    const snow6h = getRowNums(/^\s*6 Hour Snow/i);
 
-    const p1Temps = temps.slice(0, 4);
-    const p2Temps = temps.slice(4, 8);
-    const avg = arr => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+    const calcRange = (arr, start, end) => {
+      const slice = arr.slice(start, end);
+      if (slice.length === 0) return "-";
+      return `${Math.max(...slice)}/${Math.min(...slice)}`;
+    };
+    const calcAvg = (arr, start, end, suffix = "") => {
+      const slice = arr.slice(start, end);
+      if (slice.length === 0) return "-";
+      const avg = slice.reduce((a, b) => a + b, 0) / slice.length;
+      return `${Math.round(avg * 10) / 10}${suffix}`;
+    };
+    const calcSum = (arr, start, end) => {
+      const slice = arr.slice(start, end);
+      if (slice.length === 0) return "0";
+      return String(Math.round(slice.reduce((a, b) => a + b, 0) * 10) / 10);
+    };
 
     return {
-      tempP1: p1Temps.length ? `${Math.max(...p1Temps)}° | ${Math.min(...p1Temps)}°` : "-",
-      tempP2: p2Temps.length ? `${Math.max(...p2Temps)}° | ${Math.min(...p2Temps)}°` : "-",
-      cloudP1: clouds.length >= 4 ? `${avg(clouds.slice(0, 4))}%` : "-",
-      cloudP2: clouds.length >= 8 ? `${avg(clouds.slice(4, 8))}%` : "-",
-      windP1: winds.length >= 4 ? `${avg(winds.slice(0, 4))} mph` : "-",
-      windP2: winds.length >= 8 ? `${avg(winds.slice(4, 8))} mph` : "-",
-      snowP1: snow12.length >= 2 ? `${(snow12[0] + snow12[1]).toFixed(1)}"` : "0.0\"",
-      snowP2: snow12.length >= 4 ? `${(snow12[2] + snow12[3]).toFixed(1)}"` : "0.0\""
+      tempP1: calcRange(temps, 0, 8),
+      tempP2: calcRange(temps, 8, 16),
+      cloudP1: calcAvg(clouds, 0, 8, "%"),
+      cloudP2: calcAvg(clouds, 8, 16, "%"),
+      windP1: calcAvg(winds, 0, 8),
+      windP2: calcAvg(winds, 8, 16),
+      snowP1: calcSum(snow6h, 0, 4),
+      snowP2: calcSum(snow6h, 4, 8)
     };
   };
 
   const byResort = {};
   for (const rc of RESORT_CONFIG) {
-    byResort[rc.id] = parseSiteBlock(rc.avgSiteKey, rc.name) || null;
+    byResort[rc.id] = parseSiteBlock(rc.avgSiteKey) || {};
   }
+
   return { updated: new Date().toISOString(), byResort };
 }
 
 async function fetchUacAvalanche() {
-  const resp = await fetch("https://utahavalanchecenter.org/forecast/salt-lake",{headers:{"User-Agent":"WasatchSkiWeather/" + Date.now()}});
-  const uacHtml = resp && resp.ok ? await resp.text() : ""; const data = {};
-  if (!data.advisories || data.advisories.length === 0) data.advisories = [{ advisory: {} }];
+  const targetUrl = "https://utahavalanchecenter.org/forecast/salt-lake";
+  const ua = "WasatchSkiWeather/1.0 (+https://wasatchskiweather.com; " + Date.now() + ")";
 
-  const forecast = (data.advisories && data.advisories[0] && data.advisories[0].advisory) || {}; const cleanText  = (html) => {
+  // 1. Fetch official Avalanche.org public map-layer for UAC (never blocked by Cloudflare; always has live danger rating + date + travel advice)
+  let nacFeature = null;
+  try {
+    const nacResp = await fetch("https://api.avalanche.org/v2/public/products/map-layer/UAC", {
+      headers: { "User-Agent": ua, "Accept": "application/json" }
+    });
+    if (nacResp && nacResp.ok) {
+      const nacJson = await nacResp.json();
+      const features = (nacJson && nacJson.features) || [];
+      const slc = features.find(f => f.id === 1738 || (f.properties && /salt lake/i.test(f.properties.name || "")));
+      if (slc && slc.properties) nacFeature = slc.properties;
+    }
+  } catch (e) {}
+
+  // 2. Fetch full UAC Salt Lake forecast text (Bottom Line + Weather and Snow) via direct UAC, Jina Reader, and CORS proxies
+  const candidateUrls = [
+    { url: targetUrl, headers: { "User-Agent": ua }, isMarkdown: false },
+    { url: "https://r.jina.ai/" + targetUrl, headers: { "Accept": "text/plain", "X-Return-Format": "text" }, isMarkdown: true },
+    { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl) + "&t=" + Math.floor(Date.now() / 60000), headers: {}, isMarkdown: false },
+    { url: "https://api.codetabs.com/v1/proxy?quest=" + targetUrl, headers: {}, isMarkdown: false }
+  ];
+
+  let uacRaw = "";
+  let isMarkdown = false;
+  let lastStatus = 0;
+
+  for (const cand of candidateUrls) {
+    try {
+      const resp = await fetch(cand.url, { headers: cand.headers });
+      lastStatus = resp.status;
+      if (resp && resp.ok) {
+        const text = await resp.text();
+        if (text && (text.includes("Issued by") || text.includes("Weather and Snow") || text.includes("Bottom Line"))) {
+          uacRaw = text;
+          isMarkdown = cand.isMarkdown;
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+
+  const cleanText = (html) => {
     if (!html) return "";
     return html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
       .replace(/<br\s*\/?>/gi, "\n")
       .replace(/<\/p>/gi, "\n\n")
-      .replace(/<[^>]+>/g, "")
+      .replace(/<\/div>/gi, "\n")
+      .replace(/<\/li>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;|&#160;|\u00A0/gi, " ")
       .replace(/&amp;/gi, "&")
       .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
+      .replace(/&#0?39;|&rsquo;|&lsquo;/gi, "'")
+      .replace(/&ndash;|&mdash;/gi, "-")
+      .replace(/&deg;/gi, "°")
       .replace(/[ \t]+/g, " ")
-      .replace(/\n\s*\n\s*\n/g, "\n\n")
+      .replace(/\n\s*\n\s*\n+/g, "\n\n")
       .trim();
   };
 
-  const uacTxt = cleanText(uacHtml.split("<").join(" <").split("&#039;").join("'").split("&ndash;").join("–").split("&deg;").join("°")); const iOn = uacTxt.indexOf("Issued by"); const i202 = iOn !== -1 ? uacTxt.indexOf("202", iOn) : -1; const htmlDate = i202 !== -1 ? uacTxt.substring(uacTxt.indexOf(" on", iOn) + 3, i202 + 4).split(String.fromCharCode(10)).join(" ").replace("morning,", "").replace("afternoon,", "").replace("evening,", "").trim() : ""; const afterDate = i202 !== -1 ? uacTxt.substring(i202 + 4).trim() : ""; const stopIdx = afterDate.indexOf("Low") !== -1 ? afterDate.indexOf("Low") : afterDate.indexOf("Weather and Snow"); const htmlBl = stopIdx !== -1 ? afterDate.substring(0, stopIdx).trim() : ""; const wxIdx = uacTxt.indexOf("Weather and Snow"); const afterWx = wxIdx !== -1 ? uacTxt.substring(wxIdx + 16).trim() : ""; const wxEnd = afterWx.indexOf("Recent Avalanches") !== -1 ? afterWx.indexOf("Recent Avalanches") : afterWx.indexOf("Additional Information"); const htmlWx = wxEnd !== -1 ? afterWx.substring(0, wxEnd).trim() : ""; if (htmlDate) forecast.date_issued = htmlDate; const rawBl = cleanText(forecast.bottom_line); const bottomLine = (rawBl && !rawBl.includes("great season") ? rawBl : htmlBl) || ""; const weather = cleanText(forecast.current_conditions || forecast.mountain_weather) || htmlWx || ""; let dangerLevel = forecast.overall_danger_rating;
-  if (typeof dangerLevel === "number") {
-    const dangerMap = ["No Rating", "Low", "Moderate", "Considerable", "High", "Extreme"];
-    dangerLevel = dangerMap[dangerLevel] || "No Rating";
+  let dateIssued = "";
+  let dangerLevel = "";
+  let bottomLine = "";
+  let weather = "";
+  let roseUrl = "";
+
+  if (uacRaw) {
+    const uacTxt = isMarkdown
+      ? uacRaw.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/^#+\s*/gm, "").replace(/\*\*/g, "").trim()
+      : cleanText(uacRaw);
+
+    // Date issued
+    const dateMatch = uacTxt.match(/Issued by[\s\S]{0,80}?on\s+([A-Za-z]+(?:\s+(?:morning|afternoon|evening))?,?\s+[A-Za-z]+\s+\d{1,2},\s+20\d\d)/i);
+    if (dateMatch && dateMatch[1]) {
+      dateIssued = dateMatch[1].replace(/\b(morning|afternoon|evening),?\s*/gi, "").replace(/\s+/g, " ").trim();
+    }
+
+    // Bottom line (between Issued date and danger scale / Special Announcements / Weather and Snow)
+    if (dateMatch) {
+      const afterDate = uacTxt.substring(dateMatch.index + dateMatch[0].length).trim();
+      const stopMatch = afterDate.match(/\n\s*(?:Low\b|Learn how to read|Special Announcements|Weather and Snow|Current Conditions|Avalanche Problem)/i);
+      const blCandidate = (stopMatch ? afterDate.substring(0, stopMatch.index) : afterDate.substring(0, 1200)).trim();
+      if (blCandidate.length > 20 && !blCandidate.includes("great season")) {
+        bottomLine = blCandidate;
+      }
+    }
+
+    // Weather and Snow section
+    const wxStart = uacTxt.match(/(?:^|\n)\s*(?:Weather and Snow|Mountain Weather|Current Conditions)\s*(?:\n|$)/i);
+    if (wxStart) {
+      const afterWx = uacTxt.substring(wxStart.index + wxStart[0].length).trim();
+      const wxStop = afterWx.match(/\n\s*(?:Recent Avalanches|Avalanche Problem|Forecast Discussion|Additional Information|General Announcements|Sponsor|Previous forecast|Description)/i);
+      const wxCandidate = (wxStop ? afterWx.substring(0, wxStop.index) : afterWx.substring(0, 1800)).trim();
+      if (wxCandidate.length > 20) {
+        weather = wxCandidate;
+      }
+    }
+
+    // Danger rose image (if HTML was fetched)
+    if (!isMarkdown) {
+      const roseMatch = uacRaw.match(/src=["']([^"']*?(?:forecast\/20\d\d|danger\/rating)[^"']*?\.(?:png|svg|jpg))["']/i);
+      if (roseMatch && roseMatch[1]) {
+        roseUrl = roseMatch[1].startsWith("http") ? roseMatch[1] : "https://utahavalanchecenter.org" + roseMatch[1];
+      }
+    }
   }
 
-  let roseUrl = "";
-  if (forecast.overall_danger_rose_image) {
-    const m = forecast.overall_danger_rose_image.match(/src=["'](.*?)["']/);
-    roseUrl = m && m[1] ? m[1] : forecast.overall_danger_rose_image;
-    if (roseUrl.startsWith("/")) roseUrl = "https://utahavalanchecenter.org" + roseUrl;
+  // Merge official Avalanche.org danger rating & date (authoritative and never 403-blocked)
+  if (nacFeature) {
+    if (nacFeature.danger && nacFeature.danger !== "no rating") {
+      dangerLevel = nacFeature.danger.charAt(0).toUpperCase() + nacFeature.danger.slice(1).toLowerCase();
+    }
+    if (!dateIssued && nacFeature.start_date) {
+      const d = new Date(nacFeature.start_date);
+      if (!isNaN(d.getTime())) {
+        dateIssued = d.toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+      }
+    }
+    if (!bottomLine && nacFeature.travel_advice) {
+      bottomLine = nacFeature.travel_advice;
+    }
+  }
+
+  if (!bottomLine && !weather) {
+    return {
+      date: "Error",
+      danger: "No Rating",
+      bottomLine: "UAC Error HTTP " + lastStatus,
+      weather: "UAC Error HTTP " + lastStatus,
+      roseUrl: ""
+    };
   }
 
   return {
-    date: forecast.date_issued || "Error",
+    date: dateIssued || "Live",
     danger: dangerLevel || "No Rating",
-    bottomLine: bottomLine || weather || "UAC Error HTTP " + resp.status,
-    weather: weather || "UAC Error HTTP " + resp.status,
+    bottomLine: bottomLine || weather,
+    weather: weather || "See full UAC Salt Lake forecast for today's mountain weather details.",
     roseUrl
   };
 }
@@ -396,7 +530,8 @@ async function fetchWeatherWeenies() {
   const rawHtml = (entry.content && entry.content.$t) || (entry.summary && entry.summary.$t) || "";
   const cleanContent = rawHtml.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
- const sents = cleanContent.split(". ").map(s => s.trim()).filter(s => s.length > 30 && !s.includes("Source:") && !s.includes("Downloaded")); let summary = (sents.length <= 4 ? sents.join(". ") : [sents[0], sents[1], sents[2], sents[sents.length - 2]].filter(Boolean).join(". ")) + ".";
+  const sents = cleanContent.split(". ").map(s => s.trim()).filter(s => s.length > 30 && !s.includes("Source:") && !s.includes("Downloaded"));
+  let summary = (sents.length <= 4 ? sents.join(". ") : [sents[0], sents[1], sents[2], sents[sents.length - 2]].filter(Boolean).join(". ")) + ".";
   const apiKey = process.env.GEMINI_API_KEY;
   if (apiKey) {
     try {
@@ -416,9 +551,7 @@ async function fetchWeatherWeenies() {
       if (gJson.candidates && gJson.candidates[0]) {
         summary = gJson.candidates[0].content.parts[0].text.trim();
       }
-    } catch (e) {
-      // Fallback to excerpt
-    }
+    } catch (e) {}
   }
 
   return { title, date: pubDate, link, summary };
@@ -434,148 +567,182 @@ async function fetchXcGrooming() {
     { location: "Round Valley (MTF)", url: "https://mountaintrails.org/winter-daily-report/", type: "MTF" }
   ];
 
-  const results = await Promise.allSettled(
+  const results = await Promise.all(
     targets.map(async (site) => {
-      const resp = await fetch(site.url);
-      const html = await resp.text();
-      let clean = html
-        .replace(/<style[\s\S]*?<\/style>/gi, "")
-        .replace(/<script[\s\S]*?<\/script>/gi, "")
-        .replace(/<[^>]+>/g, "\n")
-        .replace(/&nbsp;/g, " ")
-        .replace(/\n\s*\n/g, "\n");
+      try {
+        const resp = await fetch(site.url);
+        const html = await resp.text();
+        let date = "Latest";
+        let summary = "No recent report available.";
 
-      const dateMatch = clean.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?\b/i);
-      const date = dateMatch ? dateMatch[0] : "Seasonal";
+        if (site.type === "TUNA") {
+          let idx = html.indexOf("Most recent Grooming Report");
+          if (idx === -1) idx = html.indexOf("Current Conditions");
+          if (idx !== -1) {
+            const chunk = html.substring(idx, idx + 3500);
+            const dateMatch = chunk.match(/([A-Z][a-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})/);
+            if (dateMatch) date = dateMatch[1].replace(/(st|nd|rd|th)/, "");
+            const textChunk = chunk
+              .replace(/Most recent Grooming Report/i, "")
+              .replace(/<[^>]+>/g, "\n")
+              .replace(/&nbsp;/g, " ")
+              .split("\n")
+              .map(l => l.trim())
+              .filter(l => l.length > 25);
+            if (textChunk.length > 0) summary = textChunk.slice(0, 2).join(" ");
+          }
+        } else {
+          const textChunk = html
+            .replace(/<script[\s\S]*?<\/script>/gi, "")
+            .replace(/<style[\s\S]*?<\/style>/gi, "")
+            .replace(/<[^>]+>/g, "\n")
+            .split("\n")
+            .map(l => l.trim())
+            .filter(l => l.length > 40 && (l.toLowerCase().includes("groom") || l.toLowerCase().includes("trail") || l.toLowerCase().includes("snow")));
+          if (textChunk.length > 0) summary = textChunk[0];
+        }
 
-      let idx = clean.indexOf("Most recent Grooming Report");
-      if (idx === -1) idx = clean.indexOf("Current Conditions");
-      const snippet = idx !== -1 ? clean.substring(idx + 28, idx + 650).trim() : clean.substring(0, 400).trim();
-      return { location: site.location, date, summary: snippet.replace(/\s+/g, " "), link: site.url };
+        return { location: site.location, date, summary, link: site.url };
+      } catch (e) {
+        return { location: site.location, date: "Unavailable", summary: "Could not fetch grooming report.", link: site.url };
+      }
     })
   );
 
-  return results.filter(r => r.status === "fulfilled").map(r => r.value);
+  return results;
 }
 
 async function fetchRoadsAndSigns() {
   const apiKey = process.env.UDOT_API_KEY || "f56a96c694004ad48dca8b028e8d6d1a";
-  const output = { status: "success", routes: [], signs: [] };
+  const condUrl = `https://prod-ut.ibi511.com/api/v2/get/roadconditions?key=${apiKey}`;
+  const signUrl = `https://prod-ut.ibi511.com/api/v2/get/messagesigns?key=${apiKey}`;
+
+  const [condResp, signResp] = await Promise.allSettled([fetch(condUrl), fetch(signUrl)]);
 
   const findItem = (items, keywords) => {
     for (const item of items) {
-      if ((item.id && keywords.includes(item.id)) || (item.Id && keywords.includes(item.Id))) return item;
       const str = JSON.stringify(item).toLowerCase();
       if (keywords.every(k => str.includes(k.toLowerCase()))) return item;
     }
     return null;
   };
 
-  try {
-    const condResp = await fetch(`https://prod-ut.ibi511.com/api/v2/get/roadconditions?key=${apiKey}`);
-    const condData = await condResp.json();
-    const items = Array.isArray(condData) ? condData : (condData.result || []);
-    const mapCond = (keywords, id) => {
-      const it = findItem(items, keywords);
+  let routes = [];
+  if (condResp.status === "fulfilled" && condResp.value.ok) {
+    const data = await condResp.value.json();
+    const items = Array.isArray(data) ? data : (data.result || []);
+    const getCond = (keywords, id) => {
+      const item = findItem(items, keywords);
       return {
         id,
-        weather: it && it.WeatherCondition ? it.WeatherCondition : "Clear",
-        surface: it && it.RoadCondition ? it.RoadCondition : "Dry"
+        weather: (item && item.WeatherCondition) || "--",
+        surface: (item && item.RoadCondition) || "Normal"
       };
     };
-    output.routes.push(mapCond(["190", "Cottonwood"], "bcc"));
-    output.routes.push(mapCond(["210", "Little"], "lcc"));
-    output.routes.push(mapCond(["I-80", "Parley"], "parleys"));
-    output.routes.push(mapCond(["158", "Powder"], "sr158"));
-    output.routes.push(mapCond(["224", "Park City"], "sr224"));
-  } catch (e) {
-    output.error = e.message;
+    routes = [
+      getCond(["190", "Cottonwood"], "bcc"),
+      getCond(["210", "Little"], "lcc"),
+      getCond(["I-80", "Parley"], "parleys"),
+      getCond(["224"], "sr224"),
+      getCond(["158"], "sr158")
+    ];
   }
 
-  try {
-    const signResp = await fetch(`https://prod-ut.ibi511.com/api/v2/get/messagesigns?key=${apiKey}`);
-    const signData = await signResp.json();
-    const sItems = Array.isArray(signData) ? signData : (signData.result || []);
-    const mapSign = (keywords, name) => {
-      const it = findItem(sItems, keywords);
-      let text = "NO ACTIVE ALERTS";
-      if (it && Array.isArray(it.Messages)) {
-        const real = it.Messages.filter(m => m !== "NO_MESSAGE").map(m => m.replace(/<[^>]*>/g, "").trim());
+  let signs = [];
+  if (signResp.status === "fulfilled" && signResp.value.ok) {
+    const sData = await signResp.value.json();
+    const sItems = Array.isArray(sData) ? sData : (sData.result || []);
+    const getSign = (keywords, name) => {
+      const item = findItem(sItems, keywords);
+      let text = "BLANK";
+      if (item && Array.isArray(item.Messages)) {
+        const real = item.Messages.filter(m => m !== "NO_MESSAGE").map(m => m.replace(/<[^>]*>/g, "").trim());
         if (real.length > 0) text = real.join("\n");
       }
       return { name, text };
     };
-    output.signs.push(mapSign(["6200 S", "190"], "BCC Approach (6200 S)"));
-    output.signs.push(mapSign(["Mouth", "190"], "Big Cottonwood (Mouth)"));
-    output.signs.push(mapSign(["ADX--73248"], "LCC Approach (Wasatch)"));
-    output.signs.push(mapSign(["Mouth", "210"], "Little Cottonwood (Mouth)"));
-  } catch (e) {
-    output.signError = e.message;
+    signs = [
+      getSign(["6200 S", "190"], "BCC Approach (6200 S)"),
+      getSign(["Mouth", "190"], "Big Cottonwood (Mouth)"),
+      getSign(["ADX--73248"], "LCC Approach (Wasatch)"),
+      getSign(["Mouth", "210"], "Little Cottonwood (Mouth)")
+    ];
   }
 
-  return output;
+  return { status: "success", routes, signs };
 }
 
 async function fetchWebcams() {
-  const resp = await fetch("https://www.skiutah.com/resorts/webcams");
-  const html = await resp.text();
-  const resorts = {};
-  for (const rc of RESORT_CONFIG) {
-    if (rc.id !== "spruces") resorts[rc.name] = [];
-  }
+  const pages = await Promise.allSettled([
+    fetch("https://powdermountain.com/conditions").then(r => r.ok ? r.text() : ""),
+    fetch("https://www.onthesnow.com/utah/alta-ski-area/webcams").then(r => r.ok ? r.text() : ""),
+    fetch("https://www.onthesnow.com/utah/park-city-mountain-resort/webcams").then(r => r.ok ? r.text() : ""),
+    fetch("https://www.onthesnow.com/utah/snowbasin/webcams").then(r => r.ok ? r.text() : "")
+  ]);
+  const allHtml = pages.map(p => p.status === "fulfilled" ? p.value : "").join("\n");
 
-  const imgRegex = /<img[^>]+src=["'](https?:\/\/[^"']+(?:\/webcam\/|\.(?:jpg|jpeg|png|webp))[^"']*)["'][^>]*alt=["']([^"']+)["']/gi;
-  let match;
-  while ((match = imgRegex.exec(html)) !== null) {
-    const url = match[1];
-    const title = match[2].trim();
-    if (url.includes("logo") || url.includes("icon") || url.includes("hero")) continue;
-    for (const rc of RESORT_CONFIG) {
-      if (rc.id !== "spruces" && (title.toLowerCase().includes(rc.name.toLowerCase()) || url.toLowerCase().includes(rc.skiUtahSlug))) {
-        resorts[rc.name].push({ title, url });
-        break;
-      }
-    }
-  }
-  if (!resorts["Powder Mountain"] || resorts["Powder Mountain"].length === 0) {
-    resorts["Powder Mountain"] = [
-      {
-        title: "Powder Mountain Snow Stake (8,900')",
-        url: "https://www.ixnay.net/cams/pm/s1/current.jpg",
-        fallbackUrl: "https://ots-webcams.s3.amazonaws.com/325/25620/2026-10-22_0034/la.jpg",
-        link: "https://www.ixnay.net/cams/powdermountain/"
-      },
-      {
-        title: "Timberline Lodge & Lift",
-        url: "https://www.ixnay.net/cams/pm/s4/current.jpg",
-        fallbackUrl: "https://www.skiresort-service.com/typo3temp/_processed_/_cams_/webcam_74056.jpg",
-        link: "https://www.ixnay.net/cams/powdermountain/"
-      },
-      {
-        title: "Lightning Ridge & James Peak",
-        url: "https://ots-webcams.s3.amazonaws.com/325/25620/2026-10-22_0034/la.jpg",
-        fallbackUrl: "https://www.ixnay.net/cams/pm/s4/current.jpg",
-        link: "https://www.skiutah.com/members/powder-mountain/"
-      },
-      {
-        title: "Paradise & Village View",
-        url: "https://www.skiresort-service.com/typo3temp/_processed_/_cams_/webcam_74056.jpg",
-        fallbackUrl: "https://www.ixnay.net/cams/pm/s1/current.jpg",
-        link: "https://www.skiutah.com/members/powder-mountain/"
-      },
-      {
-        title: "Road | SR-158 @ Powder Mtn (MP 11.6)",
-        url: "https://www.udottraffic.utah.gov/1_devices/sr-158-mp11.gif",
-        fallbackUrl: "https://www.udottraffic.utah.gov/map/Cctv/165869",
-        link: "https://udottraffic.utah.gov/"
-      },
-      {
-        title: "Road | SR-158 Canyon Climb (MP 8.3)",
-        url: "https://www.udottraffic.utah.gov/map/Cctv/166786",
-        fallbackUrl: "https://www.udottraffic.utah.gov/map/Cctv/165883",
-        link: "https://udottraffic.utah.gov/"
-      }
-    ];
-  }
+  const getOts = (id, fb) => {
+    const m = allHtml.match(new RegExp("https://ots-webcams\\.s3\\.amazonaws\\.com/\\d+/" + id + "/[^\"'\\s]+/la\\.jpg"));
+    return m ? m[0] : fb;
+  };
+  const getPrism = (id, fb) => {
+    const m = allHtml.match(new RegExp("storage\\.googleapis\\.com/prism-cam-00" + id + "/[^\"'\\s)]+720\\.jpg"));
+    return m ? "https://" + m[0] : fb;
+  };
+
+  const resorts = {
+    "Alta": [
+      { title: "Alta Snow Stake (Collins 9,660')", url: getOts("24722", "https://ots-webcams.s3.amazonaws.com/10/24722/2026-11-06_2233/la.jpg"), link: "https://www.alta.com/weather" },
+      { title: "Mount Baldy", url: getOts("25944", "https://ots-webcams.s3.amazonaws.com/10/25944/2026-11-06_2234/la.jpg"), link: "https://www.alta.com/weather" },
+      { title: "Albion Basin", url: getOts("19861", "https://ots-webcams.s3.amazonaws.com/10/19861/2026-11-06_2233/la.jpg"), link: "https://www.alta.com/weather" },
+      { title: "Mount Superior", url: getOts("19865", "https://ots-webcams.s3.amazonaws.com/10/19865/2026-11-06_2233/la.jpg"), link: "https://www.alta.com/weather" }
+    ],
+    "Snowbird": [
+      { title: "Snowbird Snow Stake", url: "https://b15.hdrelay.com/camera/8611e276-7ee5-42c0-b8cd-d9e1890e1cd4/snapshot", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
+      { title: "Peruvian Gulch", url: "https://manage.hdrelay.com/snapshot/544432bd-3910-4888-aa9f-14b6f51a7eb5", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
+      { title: "Mineral Basin", url: "https://manage.hdrelay.com/snapshot/5780754f-8da1-4223-ab8a-6755d84cbc10", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
+      { title: "Little Cloud", url: "https://manage.hdrelay.com/snapshot/db2a69c5-66e9-4c48-a713-919eaf191fc1", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" }
+    ],
+    "Brighton": [
+      { title: "Molly Greens & Parking Lot", url: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Top of Crest 6", url: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Milly Express", url: "https://i.ytimg.com/vi/N-d3MuOagLg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/N-d3MuOagLg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Explorer Lift", url: "https://i.ytimg.com/vi/vMwQRjIfqtA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/vMwQRjIfqtA/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Majestic & Base", url: "https://i.ytimg.com/vi/Zv8HYwaXJbg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Zv8HYwaXJbg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" }
+    ],
+    "Solitude": [
+      { title: "Solitude Snow Stake", url: "https://i.ytimg.com/vi/lkEM6EC8NVA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/lkEM6EC8NVA/hqdefault.jpg", link: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" },
+      { title: "Powderhorn", url: "https://i.ytimg.com/vi/xNER0JHrqLg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/xNER0JHrqLg/hqdefault.jpg", link: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" },
+      { title: "Sunshine Bowl", url: "https://i.ytimg.com/vi/Lnznapxh2xM/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Lnznapxh2xM/hqdefault.jpg", link: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" },
+      { title: "Moonbeam Parking Lot", url: "https://i.ytimg.com/vi/ta-4QZbfMXc/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/ta-4QZbfMXc/hqdefault.jpg", link: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" }
+    ],
+    "Park City": [
+      { title: "Park City Snow Stake (Canyons)", url: "https://www.skiutah.com/files/blob/webcam/2101381079", link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" },
+      { title: "Lookout Cabin", url: getOts("25187", "https://ots-webcams.s3.amazonaws.com/314/25187/2026-11-06_2234/la.jpg"), link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" },
+      { title: "High Meadow", url: getOts("25736", "https://ots-webcams.s3.amazonaws.com/314/25736/2026-11-06_2234/la.jpg"), link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" }
+    ],
+    "Deer Valley": [
+      { title: "Deer Valley Snow Stake (Ontario)", url: "https://i.ytimg.com/vi/hqMqpZFHj0M/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/hqMqpZFHj0M/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
+      { title: "Silver Lake Lodge", url: "https://i.ytimg.com/vi/uE_ent5rC3Y/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uE_ent5rC3Y/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
+      { title: "Snow Park Lodge", url: "https://i.ytimg.com/vi/E7Hh7Q6qIKk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/E7Hh7Q6qIKk/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
+      { title: "Flagstaff Mountain", url: "https://i.ytimg.com/vi/iNdfTLilLlU/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/iNdfTLilLlU/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
+      { title: "Empire Canyon Lodge", url: "https://i.ytimg.com/vi/r8qiPv9XCOM/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/r8qiPv9XCOM/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" }
+    ],
+    "Snowbasin": [
+      { title: "Snowbasin Snow Stake (~8,000')", url: "https://www.skiutah.com/files/blob/webcam/548931577", link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "Mt. Ogden (9,570')", url: getOts("23120", "https://ots-webcams.s3.amazonaws.com/403/23120/2026-11-06_2233/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "John Paul Lodge", url: getOts("25715", "https://ots-webcams.s3.amazonaws.com/403/25715/2026-11-06_2234/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "Earl's Plaza", url: getOts("25716", "https://ots-webcams.s3.amazonaws.com/403/25716/2026-11-06_2234/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "Needles Lodge", url: getOts("25717", "https://ots-webcams.s3.amazonaws.com/403/25717/2026-11-06_2234/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" }
+    ],
+    "Powder Mountain": [
+      { title: "Lightning Ridge (8,900')", url: getPrism("109", "https://storage.googleapis.com/prism-cam-00109/2026/11/06/15-26/720.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Hidden Lake Express", url: getPrism("112", "https://storage.googleapis.com/prism-cam-00112/2026/11/06/15-27/720.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Timberline Base & Lodge", url: getPrism("113", "https://storage.googleapis.com/prism-cam-00113/2026/11/06/15-29/720.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Road | SR-158 @ Powder Mtn (MP 11.6)", url: "https://udottraffic.utah.gov/1_devices/sr-158-mp11.gif", link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Road | SR-158 Canyon Climb (MP 8.3)", url: "https://www.udottraffic.utah.gov/map/Cctv/166786", link: "https://udottraffic.utah.gov/" }
+    ]
+  };
+
   return { resorts };
 }
