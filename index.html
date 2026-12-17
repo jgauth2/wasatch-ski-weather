@@ -2361,6 +2361,292 @@
         }
       }
 
+
+      /* === v16 UI Polish Overrides === */
+      /* 1. Centered | anchor in tables */
+      .pipe-pair {
+        display: inline-grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        width: 100%;
+        min-width: 74px;
+      }
+      .pipe-pair .pp-l {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .pipe-pair .pp-r {
+        text-align: left;
+        white-space: nowrap;
+      }
+      .pipe-pair .pipe-sep {
+        margin: 0 7px;
+        color: #cbd5e1;
+        font-weight: 400;
+        text-align: center;
+        user-select: none;
+      }
+      .mini-table td.col-data {
+        text-align: center;
+      }
+
+      /* 2. Compact top header action buttons */
+      .header-actions {
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .action-btn {
+        padding: 6px 12px;
+        font-size: 0.74rem;
+        white-space: nowrap;
+      }
+
+      /* 3. Clean Filter & Sort panel (Sort on top, Region & Resorts below) */
+      .control-bar {
+        padding: 14px 16px;
+        gap: 11px;
+      }
+      .control-section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .control-section + .control-section {
+        border-top: 1px solid #e2e8f0;
+        padding-top: 10px;
+      }
+      .control-section .control-label {
+        min-width: 58px;
+        margin-right: 0;
+        font-size: 0.68rem;
+        color: #64748b;
+        flex-shrink: 0;
+      }
+      .control-sort-section .sort-select {
+        max-width: 260px;
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        font-weight: 600;
+      }
+      .control-bar .filter-group {
+        gap: 6px;
+      }
+      .control-bar .pill-btn {
+        padding: 5px 11px;
+        font-size: 0.73rem;
+      }
+
+      /* 4. Resort pop-out modal: X-only close, NWS weather image, cleaner forecast */
+      .rm-close-btn {
+        width: 34px !important;
+        min-width: 34px !important;
+        height: 34px !important;
+        padding: 0 !important;
+        font-size: 1.35rem !important;
+        line-height: 1 !important;
+        border-radius: 999px !important;
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .rm-wx-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 14px;
+        background-color: #1e293b;
+        background-size: cover;
+        background-position: center;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+        overflow: hidden;
+      }
+      .rm-fc-col {
+        gap: 8px;
+        padding: 10px 11px;
+      }
+      .rm-fc-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .rm-fc-thumb {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background-color: #1e293b;
+        background-size: cover;
+        background-position: center;
+        flex-shrink: 0;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+      }
+      .rm-fc-day-wrap {
+        min-width: 0;
+        flex: 1;
+      }
+      .rm-fc-label {
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rm-fc-cond {
+        font-size: 0.69rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rm-fc-metrics {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .rm-fc-temp-row {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: #0f172a;
+        white-space: nowrap;
+      }
+      .rm-fc-detail {
+        font-size: 0.72rem;
+        color: #475569;
+        white-space: nowrap;
+      }
+
+      /* 5. Lift status headers strictly single-line */
+      .lift-resort-header {
+        flex-wrap: nowrap !important;
+        gap: 8px;
+      }
+      .lift-resort-left {
+        flex-wrap: nowrap !important;
+        min-width: 0;
+        flex: 1;
+        gap: 7px;
+      }
+      .lift-resort-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lift-count-pill {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .lift-resort-right {
+        flex-shrink: 0;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      @media (max-width: 768px) {
+        .header-actions {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .action-btn {
+          padding: 6px 4px;
+          font-size: 0.7rem;
+          text-align: center;
+        }
+        .control-bar {
+          padding: 12px 13px;
+          gap: 10px;
+        }
+        .control-section {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+        }
+        .control-sort-section {
+          flex-direction: row;
+          align-items: center;
+          width: 100%;
+        }
+        .control-sort-section .control-label {
+          min-width: auto;
+        }
+        .control-sort-section .sort-select {
+          flex: 1;
+          max-width: none;
+          width: 100%;
+        }
+        .control-bar .pill-btn {
+          padding: 4px 10px;
+          font-size: 0.72rem;
+        }
+        .pipe-pair {
+          min-width: 66px;
+        }
+        .pipe-pair .pipe-sep {
+          margin: 0 5px;
+        }
+        /* Mobile Road Boards: 2-column grid */
+        .sign-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+        }
+        .sign-box {
+          padding: 8px 6px !important;
+          min-height: 68px !important;
+        }
+        .sign-text {
+          font-size: 0.88rem !important;
+          line-height: 1.15 !important;
+        }
+        .sign-label {
+          font-size: 0.58rem !important;
+          line-height: 1.2 !important;
+        }
+        /* Mobile Lift Status single-line polish */
+        .lift-resort-header {
+          padding: 10px 10px !important;
+          gap: 6px !important;
+        }
+        .lift-resort-name {
+          font-size: 0.84rem !important;
+        }
+        .lift-count-pill {
+          font-size: 0.68rem !important;
+          padding: 2px 7px !important;
+        }
+        .lift-resort-link {
+          font-size: 0.72rem !important;
+        }
+        /* Mobile Pop-out Forecast: clean stacked horizontal rows */
+        .rm-forecast-grid {
+          grid-template-columns: 1fr !important;
+          gap: 7px !important;
+        }
+        .rm-fc-col {
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          padding: 8px 10px !important;
+          gap: 10px !important;
+        }
+        .rm-fc-metrics {
+          align-items: flex-end;
+          text-align: right;
+          flex-shrink: 0;
+        }
+        .rm-fc-temp-row {
+          font-size: 0.88rem;
+        }
+        .rm-fc-detail {
+          font-size: 0.7rem;
+        }
+      }
     </style>
   </head>
   <body>
@@ -2376,52 +2662,52 @@
         </div>
       </div>
       <div class="header-actions">
-        <button type="button" class="action-btn" id="btn-toggle-filters" aria-expanded="false">Filter &amp; Sort ⌄</button>
-        <button type="button" class="action-btn" id="btn-expand-all">Expand All</button>
-        <button type="button" class="action-btn" id="btn-collapse-all">Collapse All</button>
-        <button type="button" class="action-btn" id="btn-refresh">↻ Refresh Live Data</button>
+        <button type="button" class="action-btn" id="btn-toggle-filters" aria-expanded="false">Filter ⌄</button>
+        <button type="button" class="action-btn" id="btn-expand-all">Expand</button>
+        <button type="button" class="action-btn" id="btn-collapse-all">Collapse</button>
+        <button type="button" class="action-btn" id="btn-refresh">↻ Refresh</button>
       </div>
     </header>
 
     <!-- FILTER & SORT BAR -->
     <section id="control-bar" class="control-bar" aria-label="Resort Filter and Sort Controls">
-      <div class="control-row">
-        <div class="filter-group" id="region-filters">
-          <span class="control-label">Region:</span>
-          <button type="button" class="pill-btn active" data-region="all">All Wasatch (9)</button>
-          <button type="button" class="pill-btn" data-region="lcc">Little Cottonwood</button>
-          <button type="button" class="pill-btn" data-region="bcc">Big Cottonwood</button>
-          <button type="button" class="pill-btn" data-region="pc">Park City</button>
-          <button type="button" class="pill-btn" data-region="ogden">Ogden Valley</button>
-        </div>
+      <div class="control-section control-sort-section">
+        <label for="sort-select" class="control-label">Sort</label>
+        <select id="sort-select" class="sort-select">
+          <option value="default">Default (Canyon Order)</option>
+          <option value="snow24">Most 24h Snowfall</option>
+          <option value="snow48">Most 48h Forecast Snow</option>
+          <option value="snow72">Most 72h Forecast Snow</option>
+          <option value="base">Deepest Base Depth</option>
+          <option value="temp">Coldest Summit Temp</option>
+          <option value="wind">Calmest Summit Wind</option>
+        </select>
+      </div>
 
-        <div class="sort-group">
-          <label for="sort-select" class="control-label">Sort By:</label>
-          <select id="sort-select" class="sort-select">
-            <option value="default">Default (Canyon Order)</option>
-            <option value="snow24">Most 24h Snowfall</option>
-            <option value="snow48">Most 48h Forecast Snow</option>
-            <option value="snow72">Most 72h Forecast Snow</option>
-            <option value="base">Deepest Base Depth</option>
-            <option value="temp">Coldest Summit Temp</option>
-            <option value="wind">Calmest Summit Wind</option>
-          </select>
+      <div class="control-section">
+        <span class="control-label">Region</span>
+        <div class="filter-group" id="region-filters">
+          <button type="button" class="pill-btn active" data-region="all">All (9)</button>
+          <button type="button" class="pill-btn" data-region="lcc">LCC</button>
+          <button type="button" class="pill-btn" data-region="bcc">BCC</button>
+          <button type="button" class="pill-btn" data-region="pc">Park City</button>
+          <button type="button" class="pill-btn" data-region="ogden">Ogden</button>
         </div>
       </div>
 
-      <div class="control-row">
+      <div class="control-section">
+        <span class="control-label">Resorts</span>
         <div class="filter-group" id="resort-filters">
-          <span class="control-label">Resorts:</span>
-          <button type="button" class="pill-btn resort-pill active" data-resort="all">✓ All Resorts</button>
+          <button type="button" class="pill-btn resort-pill active" data-resort="all">All</button>
           <button type="button" class="pill-btn resort-pill" data-resort="alta">Alta</button>
           <button type="button" class="pill-btn resort-pill" data-resort="snowbird">Snowbird</button>
           <button type="button" class="pill-btn resort-pill" data-resort="brighton">Brighton</button>
           <button type="button" class="pill-btn resort-pill" data-resort="solitude">Solitude</button>
           <button type="button" class="pill-btn resort-pill" data-resort="spruces">Spruces</button>
-          <button type="button" class="pill-btn resort-pill" data-resort="park-city">Park City</button>
-          <button type="button" class="pill-btn resort-pill" data-resort="deer-valley">Deer Valley</button>
+          <button type="button" class="pill-btn resort-pill" data-resort="park-city">PCMR</button>
+          <button type="button" class="pill-btn resort-pill" data-resort="deer-valley">Deer Vly</button>
           <button type="button" class="pill-btn resort-pill" data-resort="snowbasin">Snowbasin</button>
-          <button type="button" class="pill-btn resort-pill" data-resort="powder-mountain">Powder Mountain</button>
+          <button type="button" class="pill-btn resort-pill" data-resort="powder-mountain">Powder</button>
         </div>
       </div>
     </section>
@@ -3972,17 +4258,21 @@
         return isSup ? `<span class="resort-sup">${s}</span>` : s;
       }
 
+      function fmtPipeGrid(leftHtml, rightHtml) {
+        return `<span class="pipe-pair"><span class="pp-l">${leftHtml}</span><span class="pipe-sep">|</span><span class="pp-r">${rightHtml}</span></span>`;
+      }
+
       function fmtPipePair(v1, v2, unit = "", sup1 = false, sup2 = false, boldSecond = true) {
         const left = cleanMetricVal(v1, unit, sup1);
         const right = cleanMetricVal(v2, unit, sup2);
-        return `${left}${PIPE}${boldSecond ? `<strong>${right}</strong>` : right}`;
+        return fmtPipeGrid(left, boldSecond ? `<strong>${right}</strong>` : right);
       }
 
       function fmtHlPipe(str) {
         if (!str || str === "-") return "-";
         const parts = String(str).replace(/°/g, "").split(/[\/|]/).map(x => x.trim());
         if (parts.length === 2) {
-          return `<strong>${parts[0]}&deg;</strong>${PIPE}${parts[1]}&deg;`;
+          return fmtPipeGrid(`<strong>${parts[0]}&deg;</strong>`, `${parts[1]}&deg;`);
         }
         return str;
       }
@@ -4002,7 +4292,7 @@
         (state.slc.forecast || []).forEach(d => {
           rows += `<tr>
             <td class="slc-day">${d.name}</td>
-            <td class="slc-hl">${d.high}&deg;${PIPE}${d.low}&deg;</td>
+            <td class="slc-hl">${fmtPipeGrid(`${d.high}&deg;`, `${d.low}&deg;`)}</td>
             <td class="slc-cond">${d.cond} <span style="color:#0284c7; font-weight:600;">(${d.precip})</span></td>
           </tr>`;
         });
@@ -4196,8 +4486,8 @@
               <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.shortName || r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtHlPipe(d.tempP1)}</td>
-                <td class="col-data">${fmtWindAvg(d.windP1)}${PIPE}${d.cloudP1}</td>
-                <td class="col-data">${d.snowP1 !== "-" && d.snowP1 !== null && d.snowP1 !== undefined ? d.snowP1 + '"' : "-"}${PIPE}<strong>${d.snowP2 !== "-" && d.snowP2 !== null && d.snowP2 !== undefined ? d.snowP2 + '"' : "-"}</strong></td>
+                <td class="col-data">${fmtPipeGrid(fmtWindAvg(d.windP1), d.cloudP1)}</td>
+                <td class="col-data">${fmtPipeGrid(d.snowP1 !== "-" && d.snowP1 !== null && d.snowP1 !== undefined ? d.snowP1 + '"' : "-", `<strong>${d.snowP2 !== "-" && d.snowP2 !== null && d.snowP2 !== undefined ? d.snowP2 + '"' : "-"}</strong>`)}</td>
                 <td class="col-data">${fmtHlPipe(d.tempP2)}</td>
               </tr>`;
           });
@@ -4284,9 +4574,9 @@
             rows += `
               <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.shortName || r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
-                <td class="col-data">${d.exp24 !== null && d.exp24 !== undefined ? `${d.low24}–${d.high24}"${PIPE}<strong>${d.exp24}"</strong>` : "-"}</td>
-                <td class="col-data">${d.exp48 !== null && d.exp48 !== undefined ? `${d.low48}–${d.high48}"${PIPE}<strong>${d.exp48}"</strong>` : "-"}</td>
-                <td class="col-data">${d.exp72 !== null && d.exp72 !== undefined ? `${d.low72}–${d.high72}"${PIPE}<strong>${d.exp72}"</strong>` : "-"}</td>
+                <td class="col-data">${d.exp24 !== null && d.exp24 !== undefined ? fmtPipeGrid(`${d.low24}–${d.high24}"`, `<strong>${d.exp24}"</strong>`) : "-"}</td>
+                <td class="col-data">${d.exp48 !== null && d.exp48 !== undefined ? fmtPipeGrid(`${d.low48}–${d.high48}"`, `<strong>${d.exp48}"</strong>`) : "-"}</td>
+                <td class="col-data">${d.exp72 !== null && d.exp72 !== undefined ? fmtPipeGrid(`${d.low72}–${d.high72}"`, `<strong>${d.exp72}"</strong>`) : "-"}</td>
               </tr>`;
           });
 
@@ -4527,8 +4817,8 @@
           const lifts = Array.isArray(info.lifts) ? info.lifts : [];
           const hasCounts = typeof info.openCount === "number" && typeof info.totalCount === "number" && info.totalCount > 0;
           const countText = hasCounts
-            ? `${info.openCount}/${info.totalCount} Lifts Open`
-            : (state.lifts.loaded ? "View Official Status" : "Loading...");
+            ? `${info.openCount}/${info.totalCount} Lifts`
+            : (state.lifts.loaded ? "Official Status" : "Loading...");
 
           const hasHoldOrSched = lifts.some(l => l.status === "hold" || l.status === "scheduled");
           const pillClass = hasCounts && info.openCount > 0
@@ -4546,11 +4836,10 @@
           header.innerHTML = `
             <div class="lift-resort-left">
               <span class="lift-resort-name">${r.name}</span>
-              <span class="region-tag">${r.regionLabel}</span>
               <span class="lift-count-pill ${pillClass}">${countText}</span>
             </div>
             <div class="lift-resort-right">
-              <a class="lift-resort-link" href="${liftUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Lift Status ↗</a>
+              <a class="lift-resort-link" href="${liftUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Status ↗</a>
               <span class="lift-chevron">⌄</span>
             </div>
           `;
@@ -4799,14 +5088,18 @@
         const condDisplay = (d.cond && d.cond !== "-") ? d.cond : ((d.nwsPeriods && d.nwsPeriods[0] && d.nwsPeriods[0].shortForecast) || "Mountain Weather");
         const cloudDisplay = (d.cloudP1 && d.cloudP1 !== "-") ? `${d.cloudP1} Clouds` : "";
 
-        // KPI values (24h snow, 48h snow, Base depth)
+        // KPI values (24h snow, 48h snow, Base depth) - clamp negative sensor readings to 0
+        const clampSnow = (v) => {
+          const n = parseFloat(String(v).replace(/[^0-9.-]/g, ""));
+          return isNaN(n) ? v : Math.max(0, Math.round(n * 10) / 10);
+        };
         const snow24Val = (d.snow24Summit !== undefined && d.snow24Summit !== "-" && d.snow24Summit !== null)
-          ? `${d.snow24Summit}"`
+          ? `${clampSnow(d.snow24Summit)}"`
           : (d.snow24Base !== undefined && d.snow24Base !== "-" && d.snow24Base !== null)
-            ? `${d.snow24Base}"`
+            ? `${clampSnow(d.snow24Base)}"`
             : (d.snow24Report !== undefined && d.snow24Report !== null)
-              ? `${d.snow24Report}"`
-              : '0"';
+              ? `${clampSnow(d.snow24Report)}"`
+              : '-';
 
         const snow48Val = (d.snow48Report !== undefined && d.snow48Report !== null)
           ? `${d.snow48Report}"`
@@ -4845,27 +5138,43 @@
         const d3High = Math.max(0, (d.high72 || 0) - (d.high48 || 0));
         const d3Exp = Math.max(0, (d.exp72 || 0) - (d.exp48 || 0));
 
+        const upgradeNwsIcon = (url) => url ? String(url).replace(/size=medium/i, "size=large") : "";
+        const slcFallbackIcon = (state.slc && state.slc.current && state.slc.current.icon) ? upgradeNwsIcon(state.slc.current.icon) : "";
+        const heroIconUrl = upgradeNwsIcon((p0 && p0.icon) || "") || slcFallbackIcon;
+        const cleanWindShort = (w) => String(w || "Calm").replace(/\s+to\s+/gi, "–").trim();
+        const fmtSnowCompact = (lo, hi, exp) => {
+          const l = Math.max(0, Number(lo) || 0);
+          const h = Math.max(0, Number(hi) || 0);
+          const e = Math.max(0, Number(exp) || 0);
+          if (h <= 0 && e <= 0) return '0" snow';
+          if (l === h) return `${Math.round(h * 10) / 10}" snow`;
+          return `${Math.round(l * 10) / 10}–${Math.round(h * 10) / 10}" snow`;
+        };
+
         const fcCols = [
           {
             label: (p0 && p0.name) ? p0.name : "Today",
             cond: (p0 && p0.shortForecast) || condDisplay,
+            icon: upgradeNwsIcon((p0 && p0.icon) || "") || heroIconUrl,
             temp: fmtHL(d.tempP1),
-            snow: formatSnowRangeText(d.low24, d.high24, d.exp24 || d.snowP1),
-            wind: p0 && p0.windSpeed ? `${p0.windSpeed} ${p0.windDirection || ""}`.trim() : formatWindDisplay(d.windP1)
+            snow: fmtSnowCompact(d.low24, d.high24, d.exp24 || d.snowP1),
+            wind: cleanWindShort(p0 && p0.windSpeed ? `${p0.windSpeed} ${p0.windDirection || ""}`.trim() : formatWindDisplay(d.windP1))
           },
           {
-            label: (p2 && p2.name) ? `${p2.name} (48h)` : "48h Outlook",
+            label: (p2 && p2.name) ? p2.name : "48h Outlook",
             cond: (p2 && p2.shortForecast) || condDisplay,
+            icon: upgradeNwsIcon((p2 && p2.icon) || "") || heroIconUrl,
             temp: fmtHL(d.tempP2),
-            snow: formatSnowRangeText(d2Low, d2High, d2Exp || d.snowP2),
-            wind: p2 && p2.windSpeed ? `${p2.windSpeed} ${p2.windDirection || ""}`.trim() : formatWindDisplay(d.windP2)
+            snow: fmtSnowCompact(d2Low, d2High, d2Exp || d.snowP2),
+            wind: cleanWindShort(p2 && p2.windSpeed ? `${p2.windSpeed} ${p2.windDirection || ""}`.trim() : formatWindDisplay(d.windP2))
           },
           {
-            label: (p4 && p4.name) ? `${p4.name} (72h)` : "72h Outlook",
+            label: (p4 && p4.name) ? p4.name : "72h Outlook",
             cond: (p4 && p4.shortForecast) || condDisplay,
+            icon: upgradeNwsIcon((p4 && p4.icon) || "") || heroIconUrl,
             temp: fmtHL(d.tempP3 || d.tempP2),
-            snow: formatSnowRangeText(d3Low, d3High, d3Exp || d.snowP3),
-            wind: p4 && p4.windSpeed ? `${p4.windSpeed} ${p4.windDirection || ""}`.trim() : formatWindDisplay(d.windP3 || d.windP2)
+            snow: fmtSnowCompact(d3Low, d3High, d3Exp || d.snowP3),
+            wind: cleanWindShort(p4 && p4.windSpeed ? `${p4.windSpeed} ${p4.windDirection || ""}`.trim() : formatWindDisplay(d.windP3 || d.windP2))
           }
         ];
 
@@ -4937,7 +5246,7 @@
           const badgeText = !state.lifts.loaded
             ? "Loading..."
             : hasCount
-              ? `${liftInfo.open}/${liftInfo.total} Lifts Open`
+              ? `${liftInfo.open}/${liftInfo.total} Lifts`
               : "Check Official";
 
           let liftRowsHtml = "";
@@ -4984,11 +5293,11 @@
               <span class="rm-region-pill">${r.regionLabel}</span>
               <span class="rm-road-pill ${roadClass}">${roadPillText}</span>
             </div>
-            <button type="button" class="rm-close-btn" id="rm-close-btn" aria-label="Close modal"><span>&times;</span><span class="rm-close-label">Close</span></button>
+            <button type="button" class="rm-close-btn" id="rm-close-btn" aria-label="Close modal">&times;</button>
           </div>
           <div class="rm-body">
             <div class="rm-hero">
-              <div class="rm-wx-icon">${getWeatherIconSvg(condDisplay, 40)}</div>
+              <div class="rm-wx-icon" ${heroIconUrl ? `style="background-image: url('${heroIconUrl}');"` : ""} role="img" aria-label="${condDisplay}"></div>
               <div class="rm-hero-main">
                 <div class="rm-temp-line">${tempHeadline}</div>
                 <div class="rm-hero-meta">
@@ -5002,17 +5311,17 @@
 
             <div class="rm-kpi-grid">
               <div class="rm-kpi-tile">
-                <div class="rm-kpi-label"><span>24h Snow</span><span>❄</span></div>
+                <div class="rm-kpi-label"><span>24h Snow</span></div>
                 <div class="rm-kpi-val">${snow24Val}</div>
                 <div class="rm-kpi-sub">Past 24 hours</div>
               </div>
               <div class="rm-kpi-tile">
-                <div class="rm-kpi-label"><span>48h Snow</span><span>❄</span></div>
+                <div class="rm-kpi-label"><span>48h Snow</span></div>
                 <div class="rm-kpi-val">${snow48Val}</div>
                 <div class="rm-kpi-sub">${snow48Sub}</div>
               </div>
               <div class="rm-kpi-tile">
-                <div class="rm-kpi-label"><span>Base Depth</span><span>⛰</span></div>
+                <div class="rm-kpi-label"><span>Base Depth</span></div>
                 <div class="rm-kpi-val">${depthVal}</div>
                 <div class="rm-kpi-sub">Total snowpack</div>
               </div>
@@ -5021,15 +5330,22 @@
             <div class="rm-section-card">
               <div class="rm-section-head">
                 <span class="rm-section-title">3-Day Forecast Outlook</span>
-                <span style="font-size:0.72rem;color:#64748b;font-weight:600;">Live NWS Mountain Forecast</span>
+                <span style="font-size:0.72rem;color:#64748b;font-weight:600;">NWS Mountain Forecast</span>
               </div>
               <div class="rm-forecast-grid">
                 ${fcCols.map(c => `
                   <div class="rm-fc-col">
-                    <div class="rm-fc-label">${c.label}</div>
-                    <div class="rm-fc-temp-row">${getWeatherIconSvg(c.cond, 22)}<span>${c.temp}</span></div>
-                    <div class="rm-fc-detail">${c.snow}</div>
-                    <div class="rm-fc-detail">Wind ${c.wind}</div>
+                    <div class="rm-fc-head">
+                      <div class="rm-fc-thumb" ${c.icon ? `style="background-image: url('${c.icon}');"` : ""}></div>
+                      <div class="rm-fc-day-wrap">
+                        <div class="rm-fc-label">${c.label}</div>
+                        <div class="rm-fc-cond">${c.cond}</div>
+                      </div>
+                    </div>
+                    <div class="rm-fc-metrics">
+                      <div class="rm-fc-temp-row">${c.temp}</div>
+                      <div class="rm-fc-detail">${c.snow} &bull; ${c.wind}</div>
+                    </div>
                   </div>
                 `).join("")}
               </div>
@@ -5389,7 +5705,7 @@
             const isOpen = controlBar.classList.toggle("open");
             filterBtn.classList.toggle("active", isOpen);
             filterBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-            filterBtn.innerHTML = isOpen ? "Filter &amp; Sort ⌃" : "Filter &amp; Sort ⌄";
+            filterBtn.innerHTML = isOpen ? "Filter ⌃" : "Filter ⌄";
           });
         }
 
