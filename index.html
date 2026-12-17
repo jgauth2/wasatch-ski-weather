@@ -1325,6 +1325,19 @@
       }
     
       /* RESORT DETAIL POP-OUT MODAL (Desktop Centered Modal + Mobile Sheet) */
+
+      tr.resort-clickable-row {
+        cursor: pointer;
+        transition: background-color 0.14s ease;
+      }
+      tr.resort-clickable-row:hover td {
+        background-color: #f0f9ff;
+      }
+      tr.resort-clickable-row:hover .resort-link-btn {
+        color: #0284c7;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
       .resort-link-btn {
         background: none;
         border: none;
@@ -1834,7 +1847,7 @@
 
     <main id="dashboard" class="container">
       <!-- 1. SALT LAKE VALLEY (Direct NWS API in Browser) -->
-      <div id="card-slc" class="card" style="grid-column: 1 / -1;">
+      <div id="card-slc" class="card collapsed" style="grid-column: 1 / -1;">
         <div class="card-header header-1" data-toggle-card="card-slc">
           <span class="h-title">Salt Lake Valley <span class="h-badge">Direct NWS API</span></span>
           <div class="h-right"><span class="h-time" id="slc-header-date">Live NWS</span><span class="chevron">⌄</span></div>
@@ -1860,9 +1873,6 @@
             <button type="button" class="sub-tab" data-tview="stacked">All Stacked</button>
           </div>
           <div id="telemetry-container"></div>
-          <div class="note-box">
-            <strong>NOTE:</strong> Format is <strong>Base <span class="pipe-sep">|</span> Summit</strong>. Numbers in <span class="resort-sup">bright blue</span> populate from resort reports when weather station telemetry is missing.
-          </div>
           <a id="telemetry-link" href="https://utahavalanchecenter.org/forecasts/weather-stations#/station-table" target="_blank" rel="noopener" class="btn">Weather Stations →</a>
         </div>
       </div>
@@ -3474,7 +3484,7 @@
             const depthCell = fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true);
             const snow24Cell = fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true);
             html += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${tempCell}</td>
                 <td class="col-data">${windCell}</td>
@@ -3492,7 +3502,7 @@
             const d = state.resortData[r.id] || {};
             const tempCell = fmtPipePair(d.tempBase, d.tempSummit, "°", d.supTempBase, d.supTempSummit, true);
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${tempCell}</td>
                 <td style="font-size:0.76rem;color:#0284c7;font-weight:600;">${d.cond || "-"}</td>
@@ -3513,7 +3523,7 @@
             const wBase = cleanMetricVal(d.windBase, " mph");
             const wSum = cleanMetricVal(d.windSummit, " mph");
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtPipePair(d.windBase, d.windSummit, "", false, false, true)}</td>
                 <td class="col-data">${wBase}</td>
@@ -3535,7 +3545,7 @@
             const s24 = fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true);
             const dep = fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true);
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${s24}</td>
                 <td class="col-data">${dep}</td>
@@ -3553,10 +3563,10 @@
           let tempRows = "", windRows = "", depthRows = "", snowRows = "";
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
-            tempRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td style="font-size:0.75rem;color:#0284c7;font-weight:600;">${d.cond}</td><td class="col-data">${fmtPipePair(d.tempBase, d.tempSummit, "°", d.supTempBase, d.supTempSummit, true)}</td></tr>`;
-            windRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.windBase, d.windSummit, "", false, false, true)}</td></tr>`;
-            depthRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true)}</td></tr>`;
-            snowRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true)}</td></tr>`;
+            tempRows += `<tr class="resort-clickable-row" data-open-resort="${r.id}"><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td style="font-size:0.75rem;color:#0284c7;font-weight:600;">${d.cond}</td><td class="col-data">${fmtPipePair(d.tempBase, d.tempSummit, "°", d.supTempBase, d.supTempSummit, true)}</td></tr>`;
+            windRows += `<tr class="resort-clickable-row" data-open-resort="${r.id}"><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.windBase, d.windSummit, "", false, false, true)}</td></tr>`;
+            depthRows += `<tr class="resort-clickable-row" data-open-resort="${r.id}"><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true)}</td></tr>`;
+            snowRows += `<tr class="resort-clickable-row" data-open-resort="${r.id}"><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true)}</td></tr>`;
           });
 
           container.innerHTML = `
@@ -3596,7 +3606,7 @@
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtHlPipe(d.tempP1)}</td>
                 <td class="col-data">${fmtWindAvg(d.windP1)}${PIPE}${d.cloudP1}</td>
@@ -3628,7 +3638,7 @@
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtHlPipe(d.tempP1)}</td>
                 <td class="col-data">${fmtHlPipe(d.tempP2)}</td>
@@ -3647,7 +3657,7 @@
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtWindAvg(d.windP1)}</td>
                 <td class="col-data"><strong>${fmtWindAvg(d.windP2)}</strong></td>
@@ -3666,7 +3676,7 @@
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${d.cloudP1}</td>
                 <td class="col-data"><strong>${d.cloudP2}</strong></td>
@@ -3685,7 +3695,7 @@
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
             rows += `
-              <tr>
+              <tr class="resort-clickable-row" data-open-resort="${r.id}">
                 <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${d.low24}–${d.high24}"${PIPE}<strong>${d.exp24}"</strong></td>
                 <td class="col-data">${d.low48}–${d.high48}"${PIPE}<strong>${d.exp48}"</strong></td>
