@@ -823,7 +823,7 @@ const LIFT_RESORT_META = [
   { id: "powder-mountain", name: "Powder Mountain", skiUtahName: "Powder Mountain", url: "https://powdermountain.com/conditions" }
 ];
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -948,7 +948,7 @@ async function parseAlterraResort(meta) {
   if (tokenMatch && resortIdMatch) {
     try {
       const mpUrl = `https://mtnpowder.com/feed/v3.json?bearer_token=${encodeURIComponent(tokenMatch[1])}&resortId%5B%5D=${resortIdMatch[1]}`;
-      const mpResp = await fetchWithTimeout(mpUrl, {}, 6000);
+      const mpResp = await fetchWithTimeout(mpUrl, {}, 3500);
       if (mpResp.ok) {
         const mpJson = await mpResp.json();
         lifts = extractMtnPowderLiftsFromJson(mpJson);
@@ -1185,7 +1185,7 @@ async function parsePowderMountainLifts(meta) {
   try {
     const apiResp = await fetchWithTimeout("https://powdermountain.com/api/conditions", {
       headers: { "Accept": "application/json", "Referer": "https://powdermountain.com/conditions" }
-    }, 6500);
+    }, 4000);
     if (apiResp.ok) {
       const data = await apiResp.json();
       const walkLifts = (node) => {
@@ -1235,7 +1235,7 @@ async function parsePowderMountainLifts(meta) {
 async function fetchSkiUtahLiftCounts() {
   const counts = {};
   try {
-    const resp = await fetchWithTimeout("https://www.skiutah.com/snowreport", {}, 6500);
+    const resp = await fetchWithTimeout("https://www.skiutah.com/snowreport", {}, 4000);
     if (!resp.ok) return counts;
     const text = stripHtmlToText(await resp.text()).replace(/\n/g, " ");
     for (const meta of LIFT_RESORT_META) {

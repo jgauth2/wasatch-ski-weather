@@ -3415,7 +3415,7 @@
         const container = document.getElementById("lift-status-container");
         if (!container) return;
 
-        const filtered = getFilteredResorts().filter(r => r.id !== "spruces");
+        const filtered = getFilteredAndSortedResorts(false);
         const badgeEl = document.getElementById("lift-summary-badge");
         const timeEl = document.getElementById("lift-sync-time");
 
