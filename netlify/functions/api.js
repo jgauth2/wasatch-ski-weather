@@ -101,19 +101,30 @@ const RESORT_CONFIG = [
 ];
 
 exports.handler = async function (event) {
-  const headers = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Content-Type": "application/json",
-    "Cache-Control": "public, max-age=300, s-maxage=600"
-  };
-
-  if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 200, headers, body: "" };
-  }
-
   const query = (event.queryStringParameters && event.queryStringParameters.q) || "main";
   const forceRefresh = Boolean(event.queryStringParameters && event.queryStringParameters.force);
+  const baseHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Content-Type": "application/json"
+  };
+  const noStoreHeaders = {
+    ...baseHeaders,
+    "Cache-Control": "no-store",
+    "Netlify-CDN-Cache-Control": "no-store"
+  };
+  const headers = forceRefresh
+    ? noStoreHeaders
+    : {
+        ...baseHeaders,
+        "Cache-Control": "public, max-age=120, stale-while-revalidate=300",
+        "Netlify-CDN-Cache-Control": "public, durable, s-maxage=300, stale-while-revalidate=900"
+      };
+
+  if (event.httpMethod === "OPTIONS") {
+    return { statusCode: 200, headers: baseHeaders, body: "" };
+  }
+
   const now = Date.now();
 
   if (!forceRefresh && memoryCache[query] && now - memoryCache[query].ts < CACHE_TTL_MS) {
@@ -163,14 +174,15 @@ exports.handler = async function (event) {
     }
 
     // Only cache if UAC did not return an error
-    if (!result.avy || result.avy.date !== "Error") {
+    const hasUacError = Boolean(result.avy && result.avy.date === "Error");
+    if (!hasUacError) {
       memoryCache[query] = { ts: now, data: result };
     }
-    return { statusCode: 200, headers, body: JSON.stringify(result) };
+    return { statusCode: 200, headers: hasUacError ? noStoreHeaders : headers, body: JSON.stringify(result) };
   } catch (err) {
     return {
       statusCode: 500,
-      headers,
+      headers: noStoreHeaders,
       body: JSON.stringify({ error: err.message })
     };
   }

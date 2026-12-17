@@ -2368,8 +2368,8 @@
         display: inline-grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        width: 100%;
-        min-width: 74px;
+        width: auto;
+        min-width: 0;
       }
       .pipe-pair .pp-l {
         text-align: right;
@@ -2586,7 +2586,7 @@
           font-size: 0.72rem;
         }
         .pipe-pair {
-          min-width: 66px;
+          min-width: 0;
         }
         .pipe-pair .pipe-sep {
           margin: 0 5px;
@@ -3314,9 +3314,10 @@
       async function fetchBackendRoute(route, forceRefresh = false) {
         if (window.location.protocol.startsWith("http") && !window.location.hostname.includes("googleusercontent")) {
           try {
-            const bust = forceRefresh ? `&force=1&t=${Date.now()}` : `&t=${Math.floor(Date.now() / 60000)}`;
+            const bust = forceRefresh ? `&force=1&t=${Date.now()}` : "";
             const netlifyUrl = window.location.origin + "/.netlify/functions/api?q=" + route + bust;
-            const resp = await fetch(netlifyUrl, { cache: "no-store" });
+            const fetchOpts = forceRefresh ? { cache: "no-store" } : {};
+            const resp = await fetch(netlifyUrl, fetchOpts);
             if (resp.ok) {
               const ct = resp.headers.get("content-type") || "";
               if (ct.includes("application/json")) {
@@ -3672,10 +3673,8 @@
 
       async function fetchLiveMainData(forceRefresh = false) {
         try {
-          // Always trigger direct browser JSONP check for Weather Weenies in parallel
-          const weeniesBrowserPromise = fetchDirectBrowserWeenies();
-          const uacBrowserPromise = fetchDirectBrowserUac();
           const data = await fetchBackendRoute("main", forceRefresh);
+          const fallbackTasks = [];
           if (data && !data.error) {
             const isBackendUacError = !data.avy || !data.avy.bottomLine || /^(UAC Error|Error|Unavailable)/i.test(data.avy.bottomLine) || data.avy.date === "Error";
             if (!isBackendUacError && !isStaleUacText(data.avy.bottomLine, data.avy.date)) {
@@ -3686,16 +3685,20 @@
               if (data.avy.roseUrl) state.avy.roseUrl = data.avy.roseUrl;
               renderAvy();
             } else {
-              const browserUacOk = await uacBrowserPromise;
-              if (!browserUacOk) {
-                state.avy.date = (data.avy && data.avy.date) || "Error";
-                state.avy.danger = "None";
-                state.avy.bottomLine = (data.avy && data.avy.bottomLine && data.avy.bottomLine !== "Unavailable") ? data.avy.bottomLine : "Error loading UAC avalanche forecast.";
-                state.avy.weather = (data.avy && data.avy.weather && data.avy.weather !== "Unavailable") ? data.avy.weather : "Error loading UAC weather summary.";
-                renderAvy();
-              }
+              fallbackTasks.push(
+                fetchDirectBrowserUac().then((browserUacOk) => {
+                  if (!browserUacOk) {
+                    state.avy.date = (data.avy && data.avy.date) || "Error";
+                    state.avy.danger = "None";
+                    state.avy.bottomLine = (data.avy && data.avy.bottomLine && data.avy.bottomLine !== "Unavailable") ? data.avy.bottomLine : "Error loading UAC avalanche forecast.";
+                    state.avy.weather = (data.avy && data.avy.weather && data.avy.weather !== "Unavailable") ? data.avy.weather : "Error loading UAC weather summary.";
+                    renderAvy();
+                  }
+                })
+              );
             }
 
+            const hasFullWeenies = data.forecast && data.forecast.title && !/Jet Stream Is Broken/i.test(data.forecast.title) && data.forecast.summary && !data.forecast.summary.endsWith("...") && !/Error loading/i.test(data.forecast.summary);
             if (data.forecast && data.forecast.title && !/Jet Stream Is Broken/i.test(data.forecast.title)) {
               state.weenies.title = data.forecast.title;
               if (data.forecast.date) state.weenies.date = data.forecast.date;
@@ -3704,6 +3707,9 @@
               }
               if (data.forecast.link) state.weenies.link = data.forecast.link;
               renderWeenies();
+            }
+            if (!hasFullWeenies) {
+              fallbackTasks.push(fetchDirectBrowserWeenies());
             }
 
             if (Array.isArray(data.xc) && data.xc.length > 0) {
@@ -3720,11 +3726,13 @@
             renderTelemetry();
             renderForecast();
           } else {
-            await Promise.allSettled([fetchDirectBrowserSnowObs(), fetchDirectBrowserUac()]);
+            fallbackTasks.push(fetchDirectBrowserSnowObs(), fetchDirectBrowserUac(), fetchDirectBrowserWeenies());
+          }
+          if (fallbackTasks.length > 0) {
+            await Promise.allSettled(fallbackTasks);
             renderTelemetry();
             renderForecast();
           }
-          await Promise.allSettled([weeniesBrowserPromise, uacBrowserPromise]);
         } catch (e) {
           console.error("Main Fetch Error:", e);
         }
@@ -4038,10 +4046,10 @@
         if (state.activeResortModalId) renderResortModal();
       }
 
-      async function fetchLiveRoads() {
+      async function fetchLiveRoads(forceRefresh = false) {
         let gotBackendUpdates = false;
         try {
-          let data = await fetchBackendRoute("roads");
+          let data = await fetchBackendRoute("roads", forceRefresh);
           if (!data || data.error || (!data.routes && !data.signs)) {
             const url = GAS_ROADS_URL + "?t=" + new Date().getTime();
             const resp = await fetch(url);
@@ -5641,15 +5649,10 @@
         renderFilterPills();
         renderTelemetry();
         renderForecast();
-        renderWasatchOverview();
-        if (state.activeResortModalId) renderResortModal();
         renderWebcams();
         renderLiftStatus();
-        renderWasatchOverview();
-        if (state.activeResortModalId) renderResortModal();
         renderRoads();
         renderParking();
-        renderWasatchOverview();
         renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
       }
@@ -5740,9 +5743,78 @@
         });
       }
 
-      function refreshAllLiveFeeds(forceRefresh = false) {
+      const LIVE_CACHE_KEY = "wsw_live_cache_v1";
+      const LIVE_CACHE_TTL_MS = 30 * 60 * 1000;
+
+      function saveLiveCache() {
+        try {
+          const payload = {
+            ts: Date.now(),
+            slc: state.slc,
+            resortData: state.resortData,
+            avy: state.avy,
+            weenies: state.weenies,
+            xc: state.xc,
+            roads: state.roads,
+            lifts: {
+              loaded: state.lifts.loaded,
+              updated: state.lifts.updated,
+              byResort: state.lifts.byResort
+            },
+            rawWebcams: state.rawWebcams
+          };
+          localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+
+      function hydrateFromLiveCache() {
+        try {
+          const raw = localStorage.getItem(LIVE_CACHE_KEY);
+          if (!raw) return null;
+          const cached = JSON.parse(raw);
+          if (!cached || !cached.ts || Date.now() - cached.ts > LIVE_CACHE_TTL_MS) return null;
+          if (cached.slc && cached.slc.current) state.slc = cached.slc;
+          if (cached.resortData && typeof cached.resortData === "object") {
+            RESORTS.forEach(r => {
+              if (cached.resortData[r.id]) {
+                state.resortData[r.id] = { ...makeEmptyResortDatum(), ...cached.resortData[r.id] };
+              }
+            });
+          }
+          if (cached.avy && cached.avy.bottomLine && !/Loading live/i.test(cached.avy.bottomLine)) {
+            state.avy = { ...state.avy, ...cached.avy };
+          }
+          if (cached.weenies && cached.weenies.title) {
+            state.weenies = { ...state.weenies, ...cached.weenies };
+          }
+          if (Array.isArray(cached.xc) && cached.xc.length > 0) {
+            state.xc = cached.xc;
+          }
+          if (cached.roads && Array.isArray(cached.roads.routes)) {
+            state.roads = { ...state.roads, ...cached.roads };
+          }
+          if (cached.lifts && cached.lifts.loaded && cached.lifts.byResort) {
+            state.lifts.loaded = true;
+            state.lifts.updated = cached.lifts.updated || null;
+            state.lifts.byResort = cached.lifts.byResort;
+          }
+          if (cached.rawWebcams && typeof cached.rawWebcams === "object") {
+            state.rawWebcams = { ...DEFAULT_WEBCAMS, ...cached.rawWebcams };
+          }
+          return cached.ts;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function refreshAllLiveFeeds(forceRefresh = false, cachedTs = null) {
         const statusEl = document.getElementById("sync-status");
-        statusEl.textContent = "Syncing Live Feeds...";
+        if (cachedTs && !forceRefresh) {
+          const cachedTime = new Date(cachedTs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          statusEl.textContent = `Cached ${cachedTime} • Syncing...`;
+        } else {
+          statusEl.textContent = "Syncing Live Feeds...";
+        }
         Promise.allSettled([
           fetchLiveSlc(),
           fetchLiveMainData(forceRefresh),
@@ -5750,8 +5822,9 @@
           fetchLivePlumesImage(),
           fetchLiveWebcams(forceRefresh),
           fetchLiveLifts(forceRefresh),
-          fetchLiveRoads()
+          fetchLiveRoads(forceRefresh)
         ]).then(() => {
+          saveLiveCache();
           statusEl.textContent = "Live Synced " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
         });
       }
@@ -5762,12 +5835,13 @@
           if (wcCard) wcCard.classList.add("collapsed");
         }
         setupEventListeners();
+        const cachedTs = hydrateFromLiveCache();
         renderSLC();
         renderAvy();
         renderWeenies();
         renderXC();
         renderAllResortSections();
-        refreshAllLiveFeeds();
+        refreshAllLiveFeeds(false, cachedTs);
       });
     </script>
   </body>
