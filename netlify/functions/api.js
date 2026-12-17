@@ -353,12 +353,16 @@ async function fetchNwsAvgForecast() {
     return {
       tempP1: calcRange(temps, 0, 8),
       tempP2: calcRange(temps, 8, 16),
+      tempP3: calcRange(temps, 16, 24),
       cloudP1: calcAvg(clouds, 0, 8, "%"),
       cloudP2: calcAvg(clouds, 8, 16, "%"),
+      cloudP3: calcAvg(clouds, 16, 24, "%"),
       windP1: calcAvg(winds, 0, 8),
       windP2: calcAvg(winds, 8, 16),
+      windP3: calcAvg(winds, 16, 24),
       snowP1: calcSum(snow6h, 0, 4),
-      snowP2: calcSum(snow6h, 4, 8)
+      snowP2: calcSum(snow6h, 4, 8),
+      snowP3: calcSum(snow6h, 8, 12)
     };
   };
 

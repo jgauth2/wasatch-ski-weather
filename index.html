@@ -1323,6 +1323,450 @@
         .mini-table td { padding: 9px 12px; }
         .pipe-sep { margin: 0 5px; }
       }
+    
+      /* RESORT DETAIL POP-OUT MODAL (Desktop Centered Modal + Mobile Sheet) */
+      .resort-link-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        font: inherit;
+        font-weight: 700;
+        color: #0f172a;
+        cursor: pointer;
+        text-align: left;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: color 0.15s ease;
+      }
+      .resort-link-btn:hover,
+      .resort-link-btn:focus-visible {
+        color: #0284c7;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        outline: none;
+      }
+      .resort-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(15, 23, 42, 0.68);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      .resort-modal-backdrop.open {
+        display: flex;
+      }
+      .resort-modal-dialog {
+        width: 100%;
+        max-width: 780px;
+        max-height: 90vh;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 18px;
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: modalPopIn 0.18s ease-out;
+      }
+      @keyframes modalPopIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .rm-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 22px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #ffffff;
+        flex-shrink: 0;
+      }
+      .rm-header-left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+      }
+      .rm-title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.01em;
+      }
+      .rm-region-pill {
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #e0f2fe;
+        color: #0369a1;
+        text-transform: uppercase;
+      }
+      .rm-road-pill {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .rm-road-pill.road-open { background: #dcfce7; color: #166534; }
+      .rm-road-pill.road-warn { background: #fef3c7; color: #92400e; }
+      .rm-road-pill.road-closed { background: #fee2e2; color: #991b1b; }
+      .rm-close-btn {
+        background: #f1f5f9;
+        border: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        font-size: 1.25rem;
+        line-height: 1;
+        color: #475569;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .rm-close-btn:hover { background: #e2e8f0; color: #0f172a; }
+      .rm-body {
+        padding: 18px 22px 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .rm-hero {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .rm-wx-icon {
+        width: 56px;
+        height: 56px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+      }
+      .rm-hero-main {
+        min-width: 0;
+        flex: 1;
+      }
+      .rm-temp-line {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+      }
+      .rm-temp-sub {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #475569;
+      }
+      .rm-hero-meta {
+        margin-top: 5px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        font-size: 0.82rem;
+        color: #475569;
+        font-weight: 500;
+      }
+      .rm-hero-cond {
+        color: #0284c7;
+        font-weight: 700;
+      }
+      .rm-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .rm-kpi-tile {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 11px 14px;
+      }
+      .rm-kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .rm-kpi-val {
+        margin-top: 4px;
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.15;
+      }
+      .rm-kpi-sub {
+        margin-top: 2px;
+        font-size: 0.7rem;
+        color: #64748b;
+      }
+      .rm-section-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 14px 16px;
+      }
+      .rm-section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .rm-section-title {
+        font-size: 0.84rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.01em;
+      }
+      .rm-forecast-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .rm-fc-col {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .rm-fc-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #334155;
+      }
+      .rm-fc-temp-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #0f172a;
+      }
+      .rm-fc-detail {
+        font-size: 0.75rem;
+        color: #475569;
+        line-height: 1.35;
+      }
+      .rm-fc-summary {
+        margin-top: 10px;
+        padding-top: 9px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 0.78rem;
+        color: #475569;
+        line-height: 1.45;
+      }
+      .rm-bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-items: stretch;
+      }
+      .rm-cam-wrap {
+        position: relative;
+        display: block;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #0f172a;
+        aspect-ratio: 16 / 10;
+        text-decoration: none;
+      }
+      .rm-cam-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .rm-live-badge {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        background: rgba(220, 38, 38, 0.92);
+        color: #ffffff;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .rm-cam-caption {
+        margin-top: 7px;
+        font-size: 0.74rem;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .rm-lift-toggle {
+        width: 100%;
+        background: none;
+        border: none;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .rm-lift-chevron {
+        display: none;
+        font-size: 0.9rem;
+        color: #64748b;
+        transition: transform 0.15s ease;
+      }
+      .rm-lift-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 210px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+      .rm-lift-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 8px;
+        border-radius: 8px;
+        background: #f8fafc;
+        font-size: 0.79rem;
+      }
+      .rm-lift-name {
+        font-weight: 600;
+        color: #1e293b;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .rm-lift-hours {
+        font-size: 0.68rem;
+        color: #64748b;
+        font-weight: 500;
+        display: block;
+      }
+      .rm-avy-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .rm-avy-danger {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.76rem;
+        font-weight: 800;
+        padding: 3px 10px;
+        border-radius: 999px;
+        width: fit-content;
+        text-transform: uppercase;
+      }
+      .rm-avy-text {
+        font-size: 0.78rem;
+        color: #334155;
+        line-height: 1.45;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+      .rm-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 13px 22px;
+        border-top: 1px solid #e2e8f0;
+        background: #f8fafc;
+        flex-shrink: 0;
+      }
+      .rm-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 13px;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+      .rm-action-btn:hover {
+        border-color: #0284c7;
+        color: #0284c7;
+        background: #f0f9ff;
+      }
+
+      @media (max-width: 720px) {
+        .resort-modal-backdrop {
+          padding: 0;
+          align-items: flex-end;
+        }
+        .resort-modal-dialog {
+          max-width: 100%;
+          max-height: 92vh;
+          border-radius: 20px 20px 0 0;
+        }
+        .rm-header { padding: 14px 16px; }
+        .rm-body { padding: 14px 16px 16px; gap: 13px; }
+        .rm-footer { padding: 12px 16px; }
+        .rm-temp-line { font-size: 1.2rem; }
+        .rm-kpi-val { font-size: 1.18rem; }
+        .rm-kpi-tile { padding: 9px 10px; }
+        .rm-forecast-grid { gap: 7px; }
+        .rm-fc-col { padding: 8px 9px; }
+        .rm-bottom-grid {
+          grid-template-columns: 1fr;
+        }
+        .rm-lift-chevron { display: inline-block; }
+        .rm-lift-section.rm-mobile-collapsed .rm-lift-list { display: none; }
+        .rm-lift-section.rm-mobile-collapsed .rm-lift-chevron { transform: rotate(-90deg); }
+        .rm-action-btn {
+          flex: 1 1 auto;
+          justify-content: center;
+          padding: 8px 10px;
+          font-size: 0.74rem;
+        }
+      }
+
     </style>
   </head>
   <body>
@@ -1595,6 +2039,11 @@
       <a href="mailto:jgauthier2@gmail.com" style="color:#ffffff; text-decoration:underline;">feedback</a> &bull;
       <a href="https://www.instagram.com/theutahskier/" target="_blank" rel="noopener" style="color:#ffffff; text-decoration:underline;">instagram</a>
     </footer>
+
+    <!-- RESORT IN-DEPTH POP-OUT MODAL -->
+    <div id="resort-detail-modal" class="resort-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rm-modal-title">
+      <div class="resort-modal-dialog" id="resort-modal-dialog"></div>
+    </div>
 
     <script>
       // =========================================================================
@@ -1964,7 +2413,8 @@
           updated: null,
           byResort: {},
           expandedResorts: new Set()
-        }
+        },
+        activeResortModalId: null
       };
 
       // =========================================================================
@@ -2486,14 +2936,21 @@
           if (st.summit && st.summit.snow24h != null) { rd.snow24Summit = Math.round(Number(st.summit.snow24h) * 10) / 10; rd.supSnowSummit = false; }
 
           if (rep.weather && rep.weather !== "-") rd.cond = rep.weather;
+          if (rep.snow24 !== null && rep.snow24 !== undefined && !isNaN(Number(rep.snow24))) rd.snow24Report = Number(rep.snow24);
+          if (rep.snow48 !== null && rep.snow48 !== undefined && !isNaN(Number(rep.snow48))) rd.snow48Report = Number(rep.snow48);
+          if (rep.baseDepth !== null && rep.baseDepth !== undefined && !isNaN(Number(rep.baseDepth))) rd.baseDepthReport = Number(rep.baseDepth);
           if (avg.tempP1 && avg.tempP1 !== "-") rd.tempP1 = avg.tempP1;
           if (avg.tempP2 && avg.tempP2 !== "-") rd.tempP2 = avg.tempP2;
+          if (avg.tempP3 && avg.tempP3 !== "-") rd.tempP3 = avg.tempP3;
           if (avg.cloudP1 && avg.cloudP1 !== "-") rd.cloudP1 = avg.cloudP1;
           if (avg.cloudP2 && avg.cloudP2 !== "-") rd.cloudP2 = avg.cloudP2;
+          if (avg.cloudP3 && avg.cloudP3 !== "-") rd.cloudP3 = avg.cloudP3;
           if (avg.windP1 && avg.windP1 !== "-") rd.windP1 = avg.windP1;
           if (avg.windP2 && avg.windP2 !== "-") rd.windP2 = avg.windP2;
+          if (avg.windP3 && avg.windP3 !== "-") rd.windP3 = avg.windP3;
           if (avg.snowP1 !== undefined && avg.snowP1 !== null && avg.snowP1 !== "-") rd.snowP1 = avg.snowP1;
           if (avg.snowP2 !== undefined && avg.snowP2 !== null && avg.snowP2 !== "-") rd.snowP2 = avg.snowP2;
+          if (avg.snowP3 !== undefined && avg.snowP3 !== null && avg.snowP3 !== "-") rd.snowP3 = avg.snowP3;
         }
       }
 
@@ -2605,6 +3062,21 @@
                   rd.tempP2 = `${Math.max(t2, t3)}° / ${Math.min(t2, t3)}°`;
                   if (periods[2].windSpeed) rd.windP2 = periods[2].windSpeed.replace(/\s*to\s*\d+/i, "");
                 }
+                if (periods.length >= 6) {
+                  const t4 = periods[4].temperature, t5 = periods[5].temperature;
+                  rd.tempP3 = `${Math.max(t4, t5)}° / ${Math.min(t4, t5)}°`;
+                  if (periods[4].windSpeed) rd.windP3 = periods[4].windSpeed.replace(/\s*to\s*\d+/i, "");
+                }
+                rd.nwsPeriods = periods.slice(0, 6).map(p => ({
+                  name: p.name || "",
+                  temp: p.temperature,
+                  isDaytime: p.isDaytime,
+                  windSpeed: p.windSpeed || "",
+                  windDirection: p.windDirection || "",
+                  shortForecast: p.shortForecast || "",
+                  detailedForecast: p.detailedForecast || "",
+                  snow: parseSnowFromText(p.detailedForecast)
+                }));
                 rd.snowP1 = exp24;
                 rd.snowP2 = exp48;
               }
@@ -2614,6 +3086,7 @@
         document.getElementById("plumes-header-date").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
         renderTelemetry();
         renderForecast();
+        if (state.activeResortModalId) renderResortModal();
       }
 
       // Live U of U Plumes Image
@@ -2671,6 +3144,7 @@
             state.lifts.updated = data.updated || new Date().toISOString();
             state.lifts.loaded = true;
             renderLiftStatus();
+        if (state.activeResortModalId) renderResortModal();
             return;
           }
         } catch (e) {
@@ -2678,6 +3152,7 @@
         }
         state.lifts.loaded = true;
         renderLiftStatus();
+        if (state.activeResortModalId) renderResortModal();
       }
 
       async function fetchLiveRoads() {
@@ -3000,7 +3475,7 @@
             const snow24Cell = fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true);
             html += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${tempCell}</td>
                 <td class="col-data">${windCell}</td>
                 <td class="col-data">${depthCell}</td>
@@ -3018,7 +3493,7 @@
             const tempCell = fmtPipePair(d.tempBase, d.tempSummit, "°", d.supTempBase, d.supTempSummit, true);
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${tempCell}</td>
                 <td style="font-size:0.76rem;color:#0284c7;font-weight:600;">${d.cond || "-"}</td>
               </tr>`;
@@ -3039,7 +3514,7 @@
             const wSum = cleanMetricVal(d.windSummit, " mph");
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtPipePair(d.windBase, d.windSummit, "", false, false, true)}</td>
                 <td class="col-data">${wBase}</td>
                 <td class="col-data"><strong>${wSum}</strong></td>
@@ -3061,7 +3536,7 @@
             const dep = fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true);
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${s24}</td>
                 <td class="col-data">${dep}</td>
               </tr>`;
@@ -3078,10 +3553,10 @@
           let tempRows = "", windRows = "", depthRows = "", snowRows = "";
           list.forEach(r => {
             const d = state.resortData[r.id] || {};
-            tempRows += `<tr><td class="col-loc">${r.name}</td><td style="font-size:0.75rem;color:#0284c7;font-weight:600;">${d.cond}</td><td class="col-data">${fmtPipePair(d.tempBase, d.tempSummit, "°", d.supTempBase, d.supTempSummit, true)}</td></tr>`;
-            windRows += `<tr><td class="col-loc">${r.name}</td><td class="col-data">${fmtPipePair(d.windBase, d.windSummit, "", false, false, true)}</td></tr>`;
-            depthRows += `<tr><td class="col-loc">${r.name}</td><td class="col-data">${fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true)}</td></tr>`;
-            snowRows += `<tr><td class="col-loc">${r.name}</td><td class="col-data">${fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true)}</td></tr>`;
+            tempRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td style="font-size:0.75rem;color:#0284c7;font-weight:600;">${d.cond}</td><td class="col-data">${fmtPipePair(d.tempBase, d.tempSummit, "°", d.supTempBase, d.supTempSummit, true)}</td></tr>`;
+            windRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.windBase, d.windSummit, "", false, false, true)}</td></tr>`;
+            depthRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.depthBase, d.depthSummit, '"', d.supDepthBase, d.supDepthSummit, true)}</td></tr>`;
+            snowRows += `<tr><td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button></td><td class="col-data">${fmtPipePair(d.snow24Base, d.snow24Summit, '"', d.supSnowBase, d.supSnowSummit, true)}</td></tr>`;
           });
 
           container.innerHTML = `
@@ -3122,7 +3597,7 @@
             const d = state.resortData[r.id] || {};
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtHlPipe(d.tempP1)}</td>
                 <td class="col-data">${fmtWindAvg(d.windP1)}${PIPE}${d.cloudP1}</td>
                 <td class="col-data">${d.snowP1}"${PIPE}<strong>${d.snowP2}"</strong></td>
@@ -3154,7 +3629,7 @@
             const d = state.resortData[r.id] || {};
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtHlPipe(d.tempP1)}</td>
                 <td class="col-data">${fmtHlPipe(d.tempP2)}</td>
               </tr>`;
@@ -3173,7 +3648,7 @@
             const d = state.resortData[r.id] || {};
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${fmtWindAvg(d.windP1)}</td>
                 <td class="col-data"><strong>${fmtWindAvg(d.windP2)}</strong></td>
               </tr>`;
@@ -3192,7 +3667,7 @@
             const d = state.resortData[r.id] || {};
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${d.cloudP1}</td>
                 <td class="col-data"><strong>${d.cloudP2}</strong></td>
               </tr>`;
@@ -3211,7 +3686,7 @@
             const d = state.resortData[r.id] || {};
             rows += `
               <tr>
-                <td class="col-loc">${r.name}<span class="region-tag">${r.regionLabel}</span></td>
+                <td class="col-loc"><button type="button" class="resort-link-btn" data-open-resort="${r.id}">${r.name}</button><span class="region-tag">${r.regionLabel}</span></td>
                 <td class="col-data">${d.low24}–${d.high24}"${PIPE}<strong>${d.exp24}"</strong></td>
                 <td class="col-data">${d.low48}–${d.high48}"${PIPE}<strong>${d.exp48}"</strong></td>
                 <td class="col-data">${d.low72}–${d.high72}"${PIPE}<strong>${d.exp72}"</strong></td>
@@ -3583,14 +4058,424 @@
         });
       }
 
+
+      // =========================================================================
+      // 6B. RESORT IN-DEPTH POP-OUT MODAL
+      // =========================================================================
+      function getWeatherIconSvg(condText, size = 34) {
+        const c = String(condText || "").toLowerCase();
+        const isSnow = /snow|flurr|blizzard|sleet|winter/.test(c);
+        const isRain = /rain|shower|drizzle|storm|thunder/.test(c) && !isSnow;
+        const isPartly = /partly|mostly sunny|mostly clear|sun.*cloud|slight chance/.test(c);
+        const isCloudy = /cloud|overcast|fog|mist|haze/.test(c);
+        const isWind = /wind|breez|bluster/.test(c) && !isSnow && !isRain && !isCloudy;
+
+        if (isSnow && (isPartly || /chance|slight/.test(c))) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="17" cy="15" r="6" stroke="#f59e0b" stroke-width="2.4" fill="#fef3c7"/>
+            <path d="M17 5v3M17 22v2M7 15h3M9.9 7.9l2.1 2.1M24.1 7.9l-2.1 2.1" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M15 31h19a7 7 0 0 0 1-13.9A9 9 0 0 0 17.6 15a6 6 0 0 0-2.6 16Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round"/>
+            <g stroke="#0284c7" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 36v6M15.4 37.5l5.2 3M20.6 37.5l-5.2 3"/>
+              <path d="M30 36v6M27.4 37.5l5.2 3M32.6 37.5l-5.2 3"/>
+            </g>
+          </svg>`;
+        }
+        if (isSnow) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M13 30h22a7.5 7.5 0 0 0 1.2-14.9A10 10 0 0 0 16.5 13a6.5 6.5 0 0 0-3.5 17Z" fill="#e2e8f0" stroke="#475569" stroke-width="2.3" stroke-linejoin="round"/>
+            <g stroke="#0284c7" stroke-width="2.2" stroke-linecap="round">
+              <path d="M16 35v7M13 36.8l6 3.4M19 36.8l-6 3.4"/>
+              <path d="M25 35v7M22 36.8l6 3.4M28 36.8l-6 3.4"/>
+              <path d="M34 35v7M31 36.8l6 3.4M37 36.8l-6 3.4"/>
+            </g>
+          </svg>`;
+        }
+        if (isRain) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M13 30h22a7.5 7.5 0 0 0 1.2-14.9A10 10 0 0 0 16.5 13a6.5 6.5 0 0 0-3.5 17Z" fill="#cbd5e1" stroke="#475569" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`;
+        }
+        if (isPartly) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="18" cy="17" r="6.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.4"/>
+            <path d="M18 6v3M7 17h3M10.2 9.2l2.2 2.2M25.8 9.2l-2.2 2.2" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 35h19a6.5 6.5 0 0 0 1-12.9A8.5 8.5 0 0 0 19.5 20a5.5 5.5 0 0 0-3.5 15Z" fill="#f1f5f9" stroke="#64748b" stroke-width="2.3" stroke-linejoin="round"/>
+          </svg>`;
+        }
+        if (isCloudy) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M13 34h22a7.5 7.5 0 0 0 1.2-14.9A10 10 0 0 0 16.5 17a6.5 6.5 0 0 0-3.5 17Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2.4" stroke-linejoin="round"/>
+          </svg>`;
+        }
+        if (isWind) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M8 20h22a4 4 0 1 0-4-4M8 27h28a4 4 0 1 1-4 4M8 34h16" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>`;
+        }
+        // Default: Clear / Sunny
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/>
+          <path d="M24 7v4M24 37v4M7 24h4M37 24h4M12 12l2.8 2.8M33.2 33.2L36 36M36 12l-2.8 2.8M14.8 33.2L12 36" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      function computeFeelsLike(tempVal, windVal) {
+        const t = parseNum(tempVal, NaN);
+        const v = parseNum(windVal, NaN);
+        if (isNaN(t)) return null;
+        if (!isNaN(v) && t <= 50 && v >= 3) {
+          const wc = 35.74 + 0.6215 * t - 35.75 * Math.pow(v, 0.16) + 0.4275 * t * Math.pow(v, 0.16);
+          return Math.round(wc);
+        }
+        return Math.round(t);
+      }
+
+      function getResortRoadRoute(resort) {
+        if (!resort || !state.roads || !Array.isArray(state.roads.routes)) return null;
+        if (resort.region === "lcc") return state.roads.routes.find(x => x.id === "lcc");
+        if (resort.region === "bcc") return state.roads.routes.find(x => x.id === "bcc");
+        if (resort.region === "pc") return state.roads.routes.find(x => x.id === "sr224") || state.roads.routes.find(x => x.id === "parleys");
+        if (resort.region === "ogden") return state.roads.routes.find(x => x.id === "sr158");
+        return null;
+      }
+
+      function formatSnowRangeText(low, high, exp) {
+        const l = Number(low) || 0;
+        const h = Number(high) || 0;
+        const e = Number(exp) || 0;
+        if (h <= 0 && e <= 0) return '0" snow expected';
+        if (l === h) return `${Math.round(h * 10) / 10}" snow expected`;
+        return `${Math.round(l * 10) / 10}–${Math.round(h * 10) / 10}" snow expected`;
+      }
+
+      function formatWindDisplay(rawWind) {
+        if (!rawWind || rawWind === "-") return "Calm";
+        const s = String(rawWind).trim();
+        if (/mph/i.test(s)) return s;
+        const m = s.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+        if (m) return `${m[1]} mph${m[2] ? " " + m[2] : ""}`;
+        return s;
+      }
+
+      function openResortModal(resortId) {
+        const modal = document.getElementById("resort-detail-modal");
+        if (!modal) return;
+        state.activeResortModalId = resortId;
+        renderResortModal();
+        modal.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeResortModal() {
+        const modal = document.getElementById("resort-detail-modal");
+        if (!modal) return;
+        state.activeResortModalId = null;
+        modal.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      function renderResortModal() {
+        if (!state.activeResortModalId) return;
+        const dialog = document.getElementById("resort-modal-dialog");
+        const r = RESORTS.find(x => x.id === state.activeResortModalId);
+        if (!dialog || !r) return;
+
+        const d = state.resortData[r.id] || {};
+        const route = getResortRoadRoute(r);
+        const roadClass = !route ? "road-open" : route.badge === "s-closed" ? "road-closed" : route.badge === "s-warn" ? "road-warn" : "road-open";
+        const roadCode = route ? (route.sub.split("(")[0].trim() || route.name) : r.regionLabel;
+        const roadPillText = route ? `${roadCode} &bull; ${route.status || "OPEN"}` : `${r.regionLabel} Access`;
+
+        // Hero weather metrics
+        const sTempNum = parseNum(d.tempSummit, NaN);
+        const bTempNum = parseNum(d.tempBase, NaN);
+        const tempHeadline = r.id === "spruces"
+          ? `${!isNaN(bTempNum) ? Math.round(bTempNum) + "°" : "--"} <span class="rm-temp-sub">Mid-Canyon (7,400')</span>`
+          : `${!isNaN(sTempNum) ? Math.round(sTempNum) + "°" : "--"} <span class="rm-temp-sub">Summit</span> &nbsp;/&nbsp; ${!isNaN(bTempNum) ? Math.round(bTempNum) + "°" : "--"} <span class="rm-temp-sub">Base</span>`;
+
+        const activeTemp = !isNaN(sTempNum) ? sTempNum : bTempNum;
+        const activeWind = (d.windSummit && d.windSummit !== "-") ? d.windSummit : d.windBase;
+        const feelsLike = computeFeelsLike(activeTemp, activeWind);
+        const condDisplay = (d.cond && d.cond !== "-") ? d.cond : ((d.nwsPeriods && d.nwsPeriods[0] && d.nwsPeriods[0].shortForecast) || "Mountain Weather");
+        const cloudDisplay = (d.cloudP1 && d.cloudP1 !== "-") ? `${d.cloudP1} Clouds` : "";
+
+        // KPI values (24h snow, 48h snow, Base depth)
+        const snow24Val = (d.snow24Summit !== undefined && d.snow24Summit !== "-" && d.snow24Summit !== null)
+          ? `${d.snow24Summit}"`
+          : (d.snow24Base !== undefined && d.snow24Base !== "-" && d.snow24Base !== null)
+            ? `${d.snow24Base}"`
+            : (d.snow24Report !== undefined && d.snow24Report !== null)
+              ? `${d.snow24Report}"`
+              : '0"';
+
+        const snow48Val = (d.snow48Report !== undefined && d.snow48Report !== null)
+          ? `${d.snow48Report}"`
+          : (r.id === "spruces" ? "N/A" : "—");
+        const snow48Sub = (d.snow48Report !== undefined && d.snow48Report !== null)
+          ? "Resort report"
+          : (r.id === "spruces" ? "Station 24h only" : "Check resort page");
+
+        const depthVal = (d.baseDepthReport !== undefined && d.baseDepthReport !== null && d.baseDepthReport > 0)
+          ? `${d.baseDepthReport}"`
+          : (d.depthSummit !== undefined && d.depthSummit !== "-" && d.depthSummit !== null && parseNum(d.depthSummit, 0) > 0)
+            ? `${d.depthSummit}"`
+            : (d.depthBase !== undefined && d.depthBase !== "-" && d.depthBase !== null)
+              ? `${d.depthBase}"`
+              : '—';
+
+        // 3-Day Forecast Outlook (Today / 48h / 72h)
+        const periods = Array.isArray(d.nwsPeriods) ? d.nwsPeriods : [];
+        const p0 = periods[0] || null;
+        const p2 = periods[2] || null;
+        const p4 = periods[4] || null;
+
+        const fmtHL = (val) => {
+          if (!val || val === "-") return "--";
+          const s = String(val).replace(/°/g, "").trim();
+          const parts = s.split("/");
+          if (parts.length === 2) return `${parts[0].trim()}° / ${parts[1].trim()}°`;
+          return `${s}°`;
+        };
+
+        // Per-window snow breakdown (24h, next 24-48h, next 48-72h)
+        const d2Low = Math.max(0, (d.low48 || 0) - (d.low24 || 0));
+        const d2High = Math.max(0, (d.high48 || 0) - (d.high24 || 0));
+        const d2Exp = Math.max(0, (d.exp48 || 0) - (d.exp24 || 0));
+        const d3Low = Math.max(0, (d.low72 || 0) - (d.low48 || 0));
+        const d3High = Math.max(0, (d.high72 || 0) - (d.high48 || 0));
+        const d3Exp = Math.max(0, (d.exp72 || 0) - (d.exp48 || 0));
+
+        const fcCols = [
+          {
+            label: (p0 && p0.name) ? p0.name : "Today",
+            cond: (p0 && p0.shortForecast) || condDisplay,
+            temp: fmtHL(d.tempP1),
+            snow: formatSnowRangeText(d.low24, d.high24, d.exp24 || d.snowP1),
+            wind: p0 && p0.windSpeed ? `${p0.windSpeed} ${p0.windDirection || ""}`.trim() : formatWindDisplay(d.windP1)
+          },
+          {
+            label: (p2 && p2.name) ? `${p2.name} (48h)` : "48h Outlook",
+            cond: (p2 && p2.shortForecast) || condDisplay,
+            temp: fmtHL(d.tempP2),
+            snow: formatSnowRangeText(d2Low, d2High, d2Exp || d.snowP2),
+            wind: p2 && p2.windSpeed ? `${p2.windSpeed} ${p2.windDirection || ""}`.trim() : formatWindDisplay(d.windP2)
+          },
+          {
+            label: (p4 && p4.name) ? `${p4.name} (72h)` : "72h Outlook",
+            cond: (p4 && p4.shortForecast) || condDisplay,
+            temp: fmtHL(d.tempP3 || d.tempP2),
+            snow: formatSnowRangeText(d3Low, d3High, d3Exp || d.snowP3),
+            wind: p4 && p4.windSpeed ? `${p4.windSpeed} ${p4.windDirection || ""}`.trim() : formatWindDisplay(d.windP3 || d.windP2)
+          }
+        ];
+
+        const todaySummary = (p0 && p0.detailedForecast) ? p0.detailedForecast : "";
+
+        // Bottom Left: Primary Webcam (or BCC Road & UDOT context for Spruces)
+        let leftPanelHtml = "";
+        const cams = (state.rawWebcams && state.rawWebcams[r.name]) || [];
+        if (cams.length > 0) {
+          const cam = cams[0];
+          const fbAttr = cam.fallbackUrl ? `onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${cam.fallbackUrl}';}"` : "";
+          leftPanelHtml = `
+            <div class="rm-section-card">
+              <div class="rm-section-head">
+                <span class="rm-section-title">${cam.title || (r.name + " Webcam")}</span>
+              </div>
+              <a class="rm-cam-wrap" href="${cam.link || r.webcamUrl}" target="_blank" rel="noopener">
+                <img src="${cam.url}" alt="${cam.title || r.name}" ${fbAttr} loading="lazy" />
+                <span class="rm-live-badge">&bull; Live</span>
+              </a>
+              <div class="rm-cam-caption">
+                <span>Tap image for full webcam view</span>
+                <a href="${r.webcamUrl}" target="_blank" rel="noopener" style="color:#0284c7;font-weight:700;text-decoration:none;">All Cams ↗</a>
+              </div>
+            </div>`;
+        } else {
+          const bccSign = (state.roads.signs || []).find(s => /Big Cottonwood \(Mouth\)/i.test(s.name));
+          leftPanelHtml = `
+            <div class="rm-section-card">
+              <div class="rm-section-head">
+                <span class="rm-section-title">Big Cottonwood Road Status</span>
+                <span class="rm-road-pill ${roadClass}">${route ? route.status : "OPEN"}</span>
+              </div>
+              <div class="rm-avy-box">
+                <div style="font-size:0.8rem;font-weight:700;color:#0f172a;">SR-190 (Spruces / Mid-Canyon)</div>
+                <div style="font-size:0.78rem;color:#475569;">Surface: <strong>${route ? route.surface : "--"}</strong> &bull; Weather: <strong>${route ? route.weather : "--"}</strong></div>
+                ${bccSign ? `<div style="font-size:0.75rem;color:#334155;background:#0f172a;color:#fbbf24;font-family:monospace;padding:8px 10px;border-radius:7px;white-space:pre-line;text-align:center;">${bccSign.text || "BLANK"}</div>` : ""}
+                <a href="https://cottonwoodcanyons.udot.utah.gov/road-information/" target="_blank" rel="noopener" style="font-size:0.76rem;color:#0284c7;font-weight:700;text-decoration:none;">UDOT Canyon Info ↗</a>
+              </div>
+            </div>`;
+        }
+
+        // Bottom Right: Lift Status (or UAC Avalanche Danger for Spruces)
+        let rightPanelHtml = "";
+        if (r.id === "spruces") {
+          const danger = (state.avy && state.avy.danger) || "None";
+          const dLow = danger.toLowerCase();
+          const dBg = dLow.includes("extreme") ? "#111827;color:#ffffff"
+            : dLow.includes("high") ? "#fee2e2;color:#991b1b"
+            : dLow.includes("considerable") ? "#ffedd5;color:#9a3412"
+            : dLow.includes("moderate") ? "#fef9c3;color:#854d0e"
+            : dLow.includes("low") ? "#dcfce7;color:#166534"
+            : "#f1f5f9;color:#475569";
+          rightPanelHtml = `
+            <div class="rm-section-card">
+              <div class="rm-section-head">
+                <span class="rm-section-title">UAC Avalanche Advisory</span>
+                <span class="rm-avy-danger" style="background:${dBg};">${danger}</span>
+              </div>
+              <div class="rm-avy-box">
+                <div class="rm-avy-text">${(state.avy && state.avy.bottomLine) || "Check the Utah Avalanche Center for today's Salt Lake area backcountry advisory."}</div>
+                <a href="https://utahavalanchecenter.org/forecast/salt-lake" target="_blank" rel="noopener" style="font-size:0.76rem;color:#0284c7;font-weight:700;text-decoration:none;">Full UAC Salt Lake Forecast ↗</a>
+              </div>
+            </div>`;
+        } else {
+          const liftInfo = (state.lifts && state.lifts.byResort && state.lifts.byResort[r.id]) || null;
+          const hasCount = liftInfo && liftInfo.total !== null && liftInfo.total > 0;
+          const badgeClass = hasCount ? (liftInfo.open > 0 ? "has-open" : "none-open") : "unavailable";
+          const badgeText = !state.lifts.loaded
+            ? "Loading..."
+            : hasCount
+              ? `${liftInfo.open}/${liftInfo.total} Lifts Open`
+              : "Check Official";
+
+          let liftRowsHtml = "";
+          if (!state.lifts.loaded) {
+            liftRowsHtml = `<div style="font-size:0.78rem;color:#64748b;padding:12px 4px;">Fetching live lift status...</div>`;
+          } else if (liftInfo && Array.isArray(liftInfo.lifts) && liftInfo.lifts.length > 0) {
+            liftRowsHtml = liftInfo.lifts.map(l => {
+              const st = l.status || "closed";
+              const stLabel = st === "open" ? "OPEN" : st === "hold" ? "HOLD" : st === "scheduled" ? "SCHED" : "CLOSED";
+              return `
+                <div class="rm-lift-row">
+                  <div class="rm-lift-name">${l.name}${l.detail ? `<span class="rm-lift-hours">${l.detail}</span>` : ""}</div>
+                  <span class="lift-status-tag tag-${st}">${stLabel}</span>
+                </div>`;
+            }).join("");
+          } else {
+            liftRowsHtml = `<div style="font-size:0.78rem;color:#64748b;padding:8px 2px;">Individual lift list unavailable right now. <a href="${r.liftUrl}" target="_blank" rel="noopener" style="color:#0284c7;font-weight:700;">View ${r.name} Lift Status ↗</a></div>`;
+          }
+
+          rightPanelHtml = `
+            <div class="rm-section-card rm-lift-section" id="rm-lift-section">
+              <button type="button" class="rm-lift-toggle" id="rm-lift-toggle-btn" aria-expanded="true">
+                <span class="rm-section-title">Lift Status</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <span class="lift-count-pill ${badgeClass}">${badgeText}</span>
+                  <span class="rm-lift-chevron">⌄</span>
+                </span>
+              </button>
+              <div class="rm-lift-list" style="margin-top:10px;">
+                ${liftRowsHtml}
+              </div>
+            </div>`;
+        }
+
+        const nwsUrl = `https://forecast.weather.gov/MapClick.php?lat=${r.lat}&lon=${r.lon}`;
+        const primaryActionHtml = r.id === "spruces"
+          ? `<a class="rm-action-btn" href="https://utahavalanchecenter.org/forecast/salt-lake" target="_blank" rel="noopener">UAC Avalanche Report ↗</a>`
+          : `<a class="rm-action-btn" href="${r.liftUrl}" target="_blank" rel="noopener">Official Lift Status ↗</a>`;
+
+        dialog.innerHTML = `
+          <div class="rm-header">
+            <div class="rm-header-left">
+              <h2 class="rm-title" id="rm-modal-title">${r.name}</h2>
+              <span class="rm-region-pill">${r.regionLabel}</span>
+              <span class="rm-road-pill ${roadClass}">${roadPillText}</span>
+            </div>
+            <button type="button" class="rm-close-btn" id="rm-close-btn" aria-label="Close modal">&times;</button>
+          </div>
+          <div class="rm-body">
+            <div class="rm-hero">
+              <div class="rm-wx-icon">${getWeatherIconSvg(condDisplay, 40)}</div>
+              <div class="rm-hero-main">
+                <div class="rm-temp-line">${tempHeadline}</div>
+                <div class="rm-hero-meta">
+                  <span class="rm-hero-cond">${condDisplay}</span>
+                  ${feelsLike !== null ? `<span>&bull; Feels Like <strong>${feelsLike}°</strong></span>` : ""}
+                  <span>&bull; Wind <strong>${formatWindDisplay(activeWind)}</strong></span>
+                  ${cloudDisplay ? `<span>&bull; ${cloudDisplay}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="rm-kpi-grid">
+              <div class="rm-kpi-tile">
+                <div class="rm-kpi-label"><span>24h Snow</span><span>❄</span></div>
+                <div class="rm-kpi-val">${snow24Val}</div>
+                <div class="rm-kpi-sub">Past 24 hours</div>
+              </div>
+              <div class="rm-kpi-tile">
+                <div class="rm-kpi-label"><span>48h Snow</span><span>❄</span></div>
+                <div class="rm-kpi-val">${snow48Val}</div>
+                <div class="rm-kpi-sub">${snow48Sub}</div>
+              </div>
+              <div class="rm-kpi-tile">
+                <div class="rm-kpi-label"><span>Base Depth</span><span>⛰</span></div>
+                <div class="rm-kpi-val">${depthVal}</div>
+                <div class="rm-kpi-sub">Total snowpack</div>
+              </div>
+            </div>
+
+            <div class="rm-section-card">
+              <div class="rm-section-head">
+                <span class="rm-section-title">3-Day Forecast Outlook</span>
+                <span style="font-size:0.72rem;color:#64748b;font-weight:600;">Live NWS Mountain Forecast</span>
+              </div>
+              <div class="rm-forecast-grid">
+                ${fcCols.map(c => `
+                  <div class="rm-fc-col">
+                    <div class="rm-fc-label">${c.label}</div>
+                    <div class="rm-fc-temp-row">${getWeatherIconSvg(c.cond, 22)}<span>${c.temp}</span></div>
+                    <div class="rm-fc-detail">${c.snow}</div>
+                    <div class="rm-fc-detail">Wind ${c.wind}</div>
+                  </div>
+                `).join("")}
+              </div>
+              ${todaySummary ? `<div class="rm-fc-summary"><strong>Today:</strong> ${todaySummary}</div>` : ""}
+            </div>
+
+            <div class="rm-bottom-grid">
+              ${leftPanelHtml}
+              ${rightPanelHtml}
+            </div>
+          </div>
+          <div class="rm-footer">
+            ${primaryActionHtml}
+            <a class="rm-action-btn" href="${nwsUrl}" target="_blank" rel="noopener">Weather Report ↗</a>
+            <a class="rm-action-btn" href="${r.webcamUrl}" target="_blank" rel="noopener">Webcams ↗</a>
+          </div>
+        `;
+
+        const closeBtn = document.getElementById("rm-close-btn");
+        if (closeBtn) closeBtn.addEventListener("click", closeResortModal);
+
+        const liftToggleBtn = document.getElementById("rm-lift-toggle-btn");
+        const liftSec = document.getElementById("rm-lift-section");
+        if (liftToggleBtn && liftSec) {
+          liftToggleBtn.addEventListener("click", () => {
+            if (window.innerWidth <= 720) {
+              const collapsed = liftSec.classList.toggle("rm-mobile-collapsed");
+              liftToggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            }
+          });
+        }
+      }
+
       function renderAllResortSections() {
         renderFilterPills();
         renderTelemetry();
         renderForecast();
+        if (state.activeResortModalId) renderResortModal();
         renderWebcams();
         renderLiftStatus();
+        if (state.activeResortModalId) renderResortModal();
         renderRoads();
         renderParking();
+        if (state.activeResortModalId) renderResortModal();
       }
 
       // =========================================================================
@@ -3656,6 +4541,26 @@
         });
         document.getElementById("btn-refresh").addEventListener("click", () => {
           refreshAllLiveFeeds(true);
+        });
+
+        // Delegated click handler for clicking any resort name in Card 1 or Card 2
+        document.addEventListener("click", (e) => {
+          const trigger = e.target.closest("[data-open-resort]");
+          if (trigger) {
+            const rid = trigger.getAttribute("data-open-resort");
+            if (rid) openResortModal(rid);
+            return;
+          }
+          const backdrop = document.getElementById("resort-detail-modal");
+          if (backdrop && e.target === backdrop) {
+            closeResortModal();
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && state.activeResortModalId) {
+            closeResortModal();
+          }
         });
       }
 
