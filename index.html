@@ -1780,6 +1780,342 @@
         }
       }
 
+    
+      /* WASATCH MOUNTAIN OVERVIEW HERO CARD */
+      #card-overview {
+        grid-column: 1 / -1;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+      }
+      .ov-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 13px 20px;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        cursor: pointer;
+      }
+      .ov-header-left {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .ov-header-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: #0f172a;
+      }
+      .ov-live-pill {
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #166534;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .ov-header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .ov-uac-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 11px;
+        border-radius: 11px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        text-decoration: none;
+        color: #0f172a;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .ov-uac-link:hover {
+        border-color: #0284c7;
+        background: #f0f9ff;
+      }
+      .ov-uac-rose {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ov-uac-rose img {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+        border-radius: 50%;
+      }
+      .ov-uac-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.15;
+      }
+      .ov-uac-top-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ov-uac-label {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: #334155;
+        text-transform: uppercase;
+      }
+      .ov-uac-badge {
+        font-size: 0.67rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+      .ov-uac-sub {
+        font-size: 0.7rem;
+        color: #0284c7;
+        font-weight: 600;
+      }
+      .ov-chevron {
+        color: #64748b;
+        font-size: 1rem;
+        transition: transform 0.2s ease;
+      }
+      #card-overview.collapsed .ov-chevron {
+        transform: rotate(-90deg);
+      }
+      .ov-body {
+        padding: 18px 20px 16px;
+      }
+      .ov-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 1.4fr 0.9fr;
+        gap: 16px;
+        align-items: stretch;
+      }
+      .ov-current-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+      }
+      .ov-current-top {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .ov-current-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .ov-current-temp {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+      }
+      .ov-current-temp-sub {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #64748b;
+        margin-top: 2px;
+      }
+      .ov-current-meta {
+        font-size: 0.82rem;
+        color: #475569;
+        line-height: 1.45;
+      }
+      .ov-current-cond {
+        color: #0284c7;
+        font-weight: 700;
+      }
+      .ov-forecast-col {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        justify-content: center;
+      }
+      .ov-fc-24h {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 11px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .ov-fc-24h-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .ov-fc-24h-label {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #0369a1;
+      }
+      .ov-fc-24h-main {
+        font-size: 1.02rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+      }
+      .ov-fc-24h-sub {
+        font-size: 0.75rem;
+        color: #475569;
+        margin-top: 1px;
+      }
+      .ov-fc-24h-snow {
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .ov-fc-24h-snow-val {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #0284c7;
+      }
+      .ov-fc-24h-snow-lbl {
+        font-size: 0.66rem;
+        color: #64748b;
+        font-weight: 600;
+      }
+      .ov-fc-ext-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .ov-fc-mini {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        padding: 6px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 0.73rem;
+        color: #334155;
+      }
+      .ov-fc-mini strong {
+        color: #0f172a;
+        font-weight: 700;
+      }
+      .ov-snow-col {
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        text-align: left;
+        transition: border-color 0.15s ease, transform 0.12s ease;
+      }
+      .ov-snow-col.has-snow {
+        background: #f0f9ff;
+        border: 1px solid #bae6fd;
+        cursor: pointer;
+      }
+      .ov-snow-col.has-snow:hover {
+        border-color: #0284c7;
+      }
+      .ov-snow-col.dry-day {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        cursor: pointer;
+      }
+      .ov-snow-col.dry-day:hover {
+        border-color: #94a3b8;
+      }
+      .ov-snow-kicker {
+        font-size: 0.67rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #0369a1;
+      }
+      .ov-snow-col.dry-day .ov-snow-kicker {
+        color: #64748b;
+      }
+      .ov-snow-hero {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+      }
+      .ov-snow-sub {
+        font-size: 0.73rem;
+        color: #475569;
+        line-height: 1.35;
+      }
+      .ov-status-strip {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .ov-status-pill {
+        border: none;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: filter 0.15s ease;
+      }
+      .ov-status-pill:hover { filter: brightness(0.95); }
+      .ov-pill-green { background: #dcfce7; color: #166534; }
+      .ov-pill-amber { background: #fef3c7; color: #92400e; }
+      .ov-pill-red { background: #fee2e2; color: #991b1b; }
+      .ov-pill-slate { background: #f1f5f9; color: #334155; }
+
+      @media (max-width: 900px) {
+        .ov-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .ov-header {
+          padding: 12px 15px;
+        }
+        .ov-body {
+          padding: 14px 15px 13px;
+        }
+        .ov-uac-link {
+          width: 100%;
+          justify-content: flex-start;
+        }
+        .ov-header-right {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .ov-current-temp { font-size: 1.7rem; }
+      }
+
     </style>
   </head>
   <body>
@@ -1846,6 +2182,32 @@
     </section>
 
     <main id="dashboard" class="container">
+      <!-- 0. WASATCH MOUNTAIN OVERVIEW HERO CARD -->
+      <div id="card-overview" class="card">
+        <div class="ov-header" data-toggle-card="card-overview">
+          <div class="ov-header-left">
+            <span class="ov-header-title">Wasatch Mountain Overview</span>
+            <span class="ov-live-pill">Live Summary</span>
+          </div>
+          <div class="ov-header-right">
+            <a id="ov-uac-top-link" class="ov-uac-link" href="https://utahavalanchecenter.org/forecast/salt-lake" target="_blank" rel="noopener" onclick="event.stopPropagation();">
+              <div class="ov-uac-rose" id="ov-uac-rose"></div>
+              <div class="ov-uac-meta">
+                <div class="ov-uac-top-row">
+                  <span class="ov-uac-label">UAC Danger</span>
+                  <span class="ov-uac-badge" id="ov-uac-badge" style="background:#f1f5f9;color:#475569;">Loading</span>
+                </div>
+                <span class="ov-uac-sub">Salt Lake UAC Report ↗</span>
+              </div>
+            </a>
+            <span class="ov-chevron">⌄</span>
+          </div>
+        </div>
+        <div class="card-body ov-body" id="wasatch-overview-body">
+          Loading live Wasatch overview...
+        </div>
+      </div>
+
       <!-- 1. SALT LAKE VALLEY (Direct NWS API in Browser) -->
       <div id="card-slc" class="card collapsed" style="grid-column: 1 / -1;">
         <div class="card-header header-1" data-toggle-card="card-slc">
@@ -3096,6 +3458,7 @@
         document.getElementById("plumes-header-date").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
         renderTelemetry();
         renderForecast();
+        renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
       }
 
@@ -3154,6 +3517,7 @@
             state.lifts.updated = data.updated || new Date().toISOString();
             state.lifts.loaded = true;
             renderLiftStatus();
+        renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
             return;
           }
@@ -3162,6 +3526,7 @@
         }
         state.lifts.loaded = true;
         renderLiftStatus();
+        renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
       }
 
@@ -3410,7 +3775,7 @@
 
       function renderSLC() {
         const slc = document.getElementById("slc-content");
-        document.getElementById("slc-header-date").textContent = state.slc.updated || "NWS Forecast";
+        document.getElementById("slc-header-date").textContent = (state.slc.current && state.slc.current.temp != null) ? `${state.slc.current.temp}° • ${state.slc.current.cond || "NWS"}` : (state.slc.updated || "NWS Forecast");
         let rows = "";
         (state.slc.forecast || []).forEach(d => {
           rows += `<tr>
@@ -3748,6 +4113,7 @@
         } else {
           roseImg.style.display = "none";
         }
+              renderWasatchOverview();
       }
 
       function renderWeenies() {
@@ -4475,16 +4841,295 @@
         }
       }
 
+
+      // =========================================================================
+      // 6C. WASATCH MOUNTAIN OVERVIEW HERO RENDERER
+      // =========================================================================
+      function getDangerPalette(dangerStr) {
+        const d = String(dangerStr || "None").toLowerCase();
+        if (d.includes("extreme")) return { bg: "#111827", fg: "#ffffff", ring: "#111827", inner: "#dc2626" };
+        if (d.includes("high")) return { bg: "#fee2e2", fg: "#991b1b", ring: "#ef4444", inner: "#dc2626" };
+        if (d.includes("considerable")) return { bg: "#ffedd5", fg: "#9a3412", ring: "#f97316", inner: "#ea580c" };
+        if (d.includes("moderate")) return { bg: "#fef3c7", fg: "#92400e", ring: "#eab308", inner: "#ca8a04" };
+        if (d.includes("low")) return { bg: "#dcfce7", fg: "#166534", ring: "#22c55e", inner: "#16a34a" };
+        return { bg: "#f1f5f9", fg: "#475569", ring: "#cbd5e1", inner: "#94a3b8" };
+      }
+
+      function buildFallbackRoseSvg(dangerStr) {
+        const pal = getDangerPalette(dangerStr);
+        return `<svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <circle cx="20" cy="20" r="14" fill="${pal.bg}" stroke="${pal.ring}" stroke-width="2"/>
+          <circle cx="20" cy="20" r="8.5" fill="${pal.ring}" fill-opacity="0.35" stroke="${pal.ring}" stroke-width="1.4"/>
+          <circle cx="20" cy="20" r="3.5" fill="${pal.inner}"/>
+          <path d="M20 6v28M6 20h28M10.1 10.1l19.8 19.8M29.9 10.1L10.1 29.9" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.75"/>
+          <text x="20" y="5" text-anchor="middle" font-size="5.5" font-weight="800" fill="#475569">N</text>
+          <text x="20" y="39.2" text-anchor="middle" font-size="5.5" font-weight="700" fill="#64748b">S</text>
+          <text x="37.2" y="21.8" text-anchor="middle" font-size="5.5" font-weight="700" fill="#64748b">E</text>
+          <text x="2.8" y="21.8" text-anchor="middle" font-size="5.5" font-weight="700" fill="#64748b">W</text>
+        </svg>`;
+      }
+
+      function jumpToDashboardCard(cardId) {
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        card.classList.remove("collapsed");
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function renderWasatchOverview() {
+        const bodyEl = document.getElementById("wasatch-overview-body");
+        const badgeEl = document.getElementById("ov-uac-badge");
+        const roseEl = document.getElementById("ov-uac-rose");
+        if (!bodyEl) return;
+
+        // 1. Always update top UAC Avalanche Danger + Rose
+        const danger = (state.avy && state.avy.danger) || "None";
+        const pal = getDangerPalette(danger);
+        if (badgeEl) {
+          badgeEl.textContent = danger;
+          badgeEl.style.background = pal.bg;
+          badgeEl.style.color = pal.fg;
+        }
+        if (roseEl) {
+          const fallbackSvg = buildFallbackRoseSvg(danger);
+          if (state.avy && state.avy.roseUrl) {
+            roseEl.innerHTML = `<img src="${state.avy.roseUrl}" alt="UAC Danger Rose" onerror="this.parentElement.innerHTML=buildFallbackRoseSvg('${danger.replace(/'/g, "")}')" />`;
+          } else {
+            roseEl.innerHTML = fallbackSvg;
+          }
+        }
+
+        // 2. Aggregate live metrics across ski resorts (base temps only for Current!)
+        const skiResorts = RESORTS.filter(r => r.id !== "spruces");
+        const baseTemps = [];
+        const windSpeeds = [];
+        const windDirs = [];
+        const clouds = [];
+        const condCounts = {};
+
+        let snowLeader = null;
+        let snow48Leader = null;
+        let depthLeader = null;
+
+        let maxLow24 = 0, maxHigh24 = 0, maxExp24 = 0;
+        let maxLow48 = 0, maxHigh48 = 0, maxExp48 = 0;
+        let maxLow72 = 0, maxHigh72 = 0, maxExp72 = 0;
+        const p1Highs = [], p1Lows = [], p2Highs = [], p2Lows = [], p3Highs = [], p3Lows = [];
+        let primaryCond24 = "";
+
+        const parseHL = (val, hiArr, loArr) => {
+          if (!val || val === "-") return;
+          const parts = String(val).replace(/°/g, "").split("/");
+          if (parts.length === 2) {
+            const hi = parseNum(parts[0], NaN);
+            const lo = parseNum(parts[1], NaN);
+            if (!isNaN(hi)) hiArr.push(hi);
+            if (!isNaN(lo)) loArr.push(lo);
+          }
+        };
+
+        skiResorts.forEach(r => {
+          const d = state.resortData[r.id] || {};
+          const bt = parseNum(d.tempBase, NaN);
+          if (!isNaN(bt)) baseTemps.push(bt);
+
+          const wStr = (d.windBase && d.windBase !== "-") ? d.windBase : d.windSummit;
+          const wNum = parseNum(wStr, NaN);
+          if (!isNaN(wNum)) windSpeeds.push(wNum);
+          if (wStr) {
+            const dm = String(wStr).match(/\b(N|NE|E|SE|S|SW|W|NW)\b/i);
+            if (dm) windDirs.push(dm[1].toUpperCase());
+          }
+
+          const cl = parseNum(d.cloudP1, NaN);
+          if (!isNaN(cl)) clouds.push(cl);
+
+          const cond = (d.cond && d.cond !== "-") ? d.cond : ((d.nwsPeriods && d.nwsPeriods[0] && d.nwsPeriods[0].shortForecast) || "");
+          if (cond) {
+            condCounts[cond] = (condCounts[cond] || 0) + 1;
+            if (!primaryCond24) primaryCond24 = cond;
+          }
+
+          const s24Candidates = [
+            parseNum(d.snow24Report, -1),
+            parseNum(d.snow24Summit, -1),
+            parseNum(d.snow24Base, -1)
+          ].filter(v => v >= 0);
+          const s24 = s24Candidates.length ? Math.max(...s24Candidates) : 0;
+          if (!snowLeader || s24 > snowLeader.val) snowLeader = { id: r.id, name: r.name, val: s24 };
+
+          const s48 = parseNum(d.snow48Report, -1);
+          if (s48 > 0 && (!snow48Leader || s48 > snow48Leader.val)) snow48Leader = { id: r.id, name: r.name, val: s48 };
+
+          const depCandidates = [
+            parseNum(d.baseDepthReport, -1),
+            parseNum(d.depthSummit, -1),
+            parseNum(d.depthBase, -1)
+          ].filter(v => v > 0);
+          const dep = depCandidates.length ? Math.max(...depCandidates) : 0;
+          if (dep > 0 && (!depthLeader || dep > depthLeader.val)) depthLeader = { id: r.id, name: r.name, val: dep };
+
+          parseHL(d.tempP1, p1Highs, p1Lows);
+          parseHL(d.tempP2, p2Highs, p2Lows);
+          parseHL(d.tempP3 || d.tempP2, p3Highs, p3Lows);
+
+          const e24 = Number(d.exp24 || d.snowP1) || 0;
+          if (e24 >= maxExp24) { maxExp24 = e24; maxLow24 = Number(d.low24) || e24; maxHigh24 = Number(d.high24) || e24; }
+
+          const d2Low = Math.max(0, (Number(d.low48) || 0) - (Number(d.low24) || 0));
+          const d2High = Math.max(0, (Number(d.high48) || 0) - (Number(d.high24) || 0));
+          const d2Exp = Math.max(0, (Number(d.exp48) || 0) - (Number(d.exp24) || 0));
+          if (d2Exp >= maxExp48) { maxExp48 = d2Exp; maxLow48 = d2Low; maxHigh48 = d2High; }
+
+          const d3Low = Math.max(0, (Number(d.low72) || 0) - (Number(d.low48) || 0));
+          const d3High = Math.max(0, (Number(d.high72) || 0) - (Number(d.high48) || 0));
+          const d3Exp = Math.max(0, (Number(d.exp72) || 0) - (Number(d.exp48) || 0));
+          if (d3Exp >= maxExp72) { maxExp72 = d3Exp; maxLow72 = d3Low; maxHigh72 = d3High; }
+        });
+
+        const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+        const avgBaseTemp = avg(baseTemps);
+        const minBase = baseTemps.length ? Math.round(Math.min(...baseTemps)) : null;
+        const maxBase = baseTemps.length ? Math.round(Math.max(...baseTemps)) : null;
+        const baseTempHeadline = avgBaseTemp !== null ? `${avgBaseTemp}°` : "--";
+        const baseTempRangeSub = (minBase !== null && maxBase !== null && minBase !== maxBase)
+          ? `Base Avg (${minBase}°–${maxBase}°)`
+          : "Resort Base Temp";
+
+        const topCond = Object.entries(condCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Mountain Weather";
+        const minW = windSpeeds.length ? Math.round(Math.min(...windSpeeds)) : null;
+        const maxW = windSpeeds.length ? Math.round(Math.max(...windSpeeds)) : null;
+        const domDir = windDirs.length ? windDirs[0] : "";
+        const windText = (minW !== null && maxW !== null)
+          ? (minW === maxW ? `${minW} mph ${domDir}`.trim() : `${minW}–${maxW} mph ${domDir}`.trim())
+          : "Light wind";
+        const avgCloud = avg(clouds);
+
+        const fmtRangeHL = (hiArr, loArr) => {
+          const hi = avg(hiArr), lo = avg(loArr);
+          return (hi !== null && lo !== null) ? `${hi}° / ${lo}°` : "--";
+        };
+        const fmtSnowCompact = (l, h, e) => {
+          if (h <= 0 && e <= 0) return '0"';
+          if (Math.round(l) === Math.round(h)) return `${Math.round(h * 10) / 10}"`;
+          return `${Math.round(l * 10) / 10}–${Math.round(h * 10) / 10}"`;
+        };
+
+        const hl24 = fmtRangeHL(p1Highs, p1Lows);
+        const hl48 = fmtRangeHL(p2Highs, p2Lows);
+        const hl72 = fmtRangeHL(p3Highs, p3Lows);
+        const snow24Fc = fmtSnowCompact(maxLow24, maxHigh24, maxExp24);
+        const snow48Fc = fmtSnowCompact(maxLow48, maxHigh48, maxExp48);
+        const snow72Fc = fmtSnowCompact(maxLow72, maxHigh72, maxExp72);
+
+        let snowTileHtml = "";
+        if (snowLeader && snowLeader.val > 0) {
+          const subParts = [];
+          if (snow48Leader) subParts.push(`48h: ${snow48Leader.name} (${snow48Leader.val}")`);
+          else if (depthLeader) subParts.push(`Deepest Base: ${depthLeader.name} (${depthLeader.val}")`);
+          subParts.push("Tap for details →");
+          snowTileHtml = `
+            <button type="button" class="ov-snow-col has-snow" data-open-resort="${snowLeader.id}">
+              <span class="ov-snow-kicker">❄ Top 24h Snow</span>
+              <span class="ov-snow-hero">${snowLeader.name} — ${snowLeader.val}"</span>
+              <span class="ov-snow-sub">${subParts.join(" • ")}</span>
+            </button>`;
+        } else {
+          const fallbackId = depthLeader ? depthLeader.id : "alta";
+          const baseText = depthLeader ? `Deepest Base: ${depthLeader.name} (${depthLeader.val}")` : topCond;
+          snowTileHtml = `
+            <button type="button" class="ov-snow-col dry-day" data-open-resort="${fallbackId}">
+              <span class="ov-snow-kicker">No New Snow (24h)</span>
+              <span class="ov-snow-hero">0" Across Wasatch</span>
+              <span class="ov-snow-sub">${baseText}</span>
+            </button>`;
+        }
+
+        const lcc = (state.roads.routes || []).find(x => x.id === "lcc");
+        const bcc = (state.roads.routes || []).find(x => x.id === "bcc");
+        const anyClosed = [lcc, bcc].some(x => x && x.badge === "s-closed");
+        const anyWarn = [lcc, bcc].some(x => x && x.badge === "s-warn");
+        const canyonPillClass = anyClosed ? "ov-pill-red" : anyWarn ? "ov-pill-amber" : "ov-pill-green";
+        const canyonText = anyClosed
+          ? "Canyons: Closure Active"
+          : anyWarn
+            ? "Canyons: Traction / Advisory"
+            : "Canyons: LCC & BCC Open";
+
+        let openLifts = 0, totalLifts = 0;
+        Object.values((state.lifts && state.lifts.byResort) || {}).forEach(info => {
+          if (info && info.total) {
+            openLifts += (info.open || 0);
+            totalLifts += info.total;
+          }
+        });
+        const liftsPillClass = totalLifts > 0 ? (openLifts > 0 ? "ov-pill-green" : "ov-pill-slate") : "ov-pill-slate";
+        const liftsText = !state.lifts.loaded
+          ? "Lifts: Syncing..."
+          : totalLifts > 0
+            ? `Lifts: ${openLifts}/${totalLifts} Open Across Wasatch`
+            : "Lifts: View Status";
+
+        bodyEl.innerHTML = `
+          <div class="ov-grid">
+            <div class="ov-current-col">
+              <div class="ov-current-top">
+                <div class="ov-current-icon">${getWeatherIconSvg(topCond, 42)}</div>
+                <div>
+                  <div class="ov-current-temp">${baseTempHeadline}</div>
+                  <div class="ov-current-temp-sub">${baseTempRangeSub}</div>
+                </div>
+              </div>
+              <div class="ov-current-meta">
+                <span class="ov-current-cond">${topCond}</span> &bull; Wind ${windText}${avgCloud !== null ? `<br>${avgCloud}% Avg Cloud Cover` : ""}
+              </div>
+            </div>
+
+            <div class="ov-forecast-col">
+              <div class="ov-fc-24h">
+                <div class="ov-fc-24h-left">
+                  ${getWeatherIconSvg(primaryCond24 || topCond, 30)}
+                  <div>
+                    <div class="ov-fc-24h-label">24h Forecast (Today)</div>
+                    <div class="ov-fc-24h-main">${hl24}</div>
+                    <div class="ov-fc-24h-sub">${primaryCond24 || topCond}</div>
+                  </div>
+                </div>
+                <div class="ov-fc-24h-snow">
+                  <div class="ov-fc-24h-snow-val">${snow24Fc}</div>
+                  <div class="ov-fc-24h-snow-lbl">24h Snow</div>
+                </div>
+              </div>
+              <div class="ov-fc-ext-row">
+                <div class="ov-fc-mini"><span><strong>48h:</strong> ${snow48Fc}</span><span>${hl48}</span></div>
+                <div class="ov-fc-mini"><span><strong>72h:</strong> ${snow72Fc}</span><span>${hl72}</span></div>
+              </div>
+            </div>
+
+            ${snowTileHtml}
+          </div>
+
+          <div class="ov-status-strip">
+            <button type="button" class="ov-status-pill ${canyonPillClass}" onclick="jumpToDashboardCard('card-roads')">${canyonText}</button>
+            <button type="button" class="ov-status-pill ${liftsPillClass}" onclick="jumpToDashboardCard('card-lifts')">${liftsText}</button>
+          </div>
+        `;
+      }
+
       function renderAllResortSections() {
         renderFilterPills();
         renderTelemetry();
         renderForecast();
+        renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
         renderWebcams();
         renderLiftStatus();
+        renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
         renderRoads();
         renderParking();
+        renderWasatchOverview();
+        renderWasatchOverview();
         if (state.activeResortModalId) renderResortModal();
       }
 
