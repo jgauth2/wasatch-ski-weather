@@ -1073,156 +1073,213 @@ async function parseAltaLifts(meta) {
 }
 
 
-async function parsePeakVisorLifts(pvUrl) {
-  const resp = await fetchWithTimeout(pvUrl, {}, 5500);
-  if (!resp.ok) return [];
-  const text = stripHtmlToText(await resp.text());
-  const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+function htmlToReadableLines(html) {
+  return String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#x27;|&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&mdash;|&#8212;/g, "—")
+    .replace(/&ndash;|&#8211;/g, "–")
+    .replace(/<\/?(?:div|p|li|tr|td|th|h[1-6]|section|article|header|footer|ul|ol|dl|dt|dd|br|button)[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n+/g, "\n")
+    .trim()
+    .split("\n")
+    .map(l => l.trim())
+    .filter(Boolean);
+}
+
+function parsePeakVisorHtml(html) {
+  const lines = htmlToReadableLines(html);
   const startIdx = lines.findIndex(l => /lift status and hours/i.test(l));
   if (startIdx < 0) return [];
-  const endIdx = lines.findIndex((l, i) => i > startIdx + 2 && (/^Show all \d+ lifts/i.test(l) || /slopes\s+[\d.]+\s*km/i.test(l) || /^Fresh snow/i.test(l)));
-  const slice = lines.slice(startIdx + 1, endIdx > startIdx ? endIdx : startIdx + 350);
+  const endIdx = lines.findIndex((l, i) => i > startIdx + 2 && (/^Show all \d+ lifts/i.test(l) || /slopes\s+[\d.]+\s*km/i.test(l) || /^Fresh snow/i.test(l) || /^Snow\s*$/i.test(l)));
+  const slice = lines.slice(startIdx + 1, endIdx > startIdx ? endIdx : startIdx + 450);
 
   const lifts = [];
-  const prefixedRe = /^(Open|Closed|On hold)\s+(.+?)(?:\s+(\d{2}:\d{2}[–-]\d{2}:\d{2}))?$/i;
-  const statusLineRe = /^Status\s+(Open|Closed|On hold|Scheduled)$/i;
-  const hoursLineRe = /^Opening hours\s+(.+)$/i;
+  const statusOnlyRe = /^(Open|Closed|On hold|Scheduled)$/i;
+  const statusPrefixedRe = /^Status\s+(Open|Closed|On hold|Scheduled)$/i;
+  const rowPrefixedRe = /^(Open|Closed|On hold)\s+(.+?)(?:\s+(\d{2}:\d{2}[–-]\d{2}:\d{2}))?$/i;
+  const hoursRe = /^(?:Opening hours\s+)?(\d{2}:\d{2}[–-]\d{2}:\d{2})$/i;
+  const ignoreNameRe = /^(Open|Closed|On hold|Status|Opening hours|Timetable|Start|Open Closed|Show all|\d+\s*(open|total|closed)|All lifts)$/i;
 
   for (let i = 0; i < slice.length; i++) {
     const line = slice[i];
-    if (/^Open\s+Closed/i.test(line) || /^\d+\s+(open|total)/i.test(line)) continue;
+    if (/^Open\s+Closed/i.test(line) || /^\d+\s+(open|total)/i.test(line) || /^\d+\s+\d+/.test(line)) continue;
 
-    // Pattern A: "Closed Bonanza Hi-Speed Six-Pack 09:00–16:00" (with optional next-line "Status Open")
-    const pm = line.match(prefixedRe);
-    if (pm && pm[2] && !/^Closed$/i.test(pm[2])) {
-      let status = pm[1];
-      let detail = pm[3] || "";
-      if (i + 1 < slice.length) {
-        const sm = slice[i + 1].match(statusLineRe);
-        if (sm) status = sm[1];
+    // Pattern 1: "Closed Bonanza Hi-Speed Six-Pack 09:00–16:00"
+    const rm = line.match(rowPrefixedRe);
+    if (rm && rm[2] && !ignoreNameRe.test(rm[2].trim())) {
+      let status = rm[1];
+      let detail = rm[3] || "";
+      let consumedTo = i;
+      for (let j = i + 1; j <= Math.min(i + 4, slice.length - 1); j++) {
+        if (rowPrefixedRe.test(slice[j])) break;
+        const sp = slice[j].match(statusPrefixedRe);
+        if (sp) { status = sp[1]; consumedTo = j; continue; }
+        if (/^Status$/i.test(slice[j]) && j + 1 < slice.length && statusOnlyRe.test(slice[j + 1])) {
+          status = slice[j + 1];
+          consumedTo = j + 1;
+          j++;
+          continue;
+        }
+        const hm = slice[j].match(hoursRe);
+        if (hm) {
+          if (!detail) detail = hm[1];
+          consumedTo = j;
+        }
       }
-      if (!detail && i + 2 < slice.length) {
-        const hm = slice[i + 2].match(hoursLineRe);
-        if (hm) detail = hm[1];
-      }
-      lifts.push({ name: pm[2].trim(), status, detail });
+      lifts.push({ name: rm[2].trim(), status, detail });
+      i = consumedTo;
       continue;
     }
 
-    // Pattern B: "<Lift Name>" followed immediately by "Status Open|Closed|On hold"
-    if (i + 1 < slice.length) {
-      const sm = slice[i + 1].match(statusLineRe);
-      if (sm && !/^(Open|Closed|On hold|Opening hours|Timetable|Start)/i.test(line) && line.length <= 55) {
-        let detail = "";
-        if (i + 2 < slice.length) {
-          const hm = slice[i + 2].match(hoursLineRe);
-          if (hm) detail = hm[1];
+    // Pattern 2: "Status Open" OR "Status" on line i and "Open" on line i+1 -> lift name is just above
+    let matchedStatus = null;
+    let statusLineIdx = i;
+    const sp = line.match(statusPrefixedRe);
+    if (sp) {
+      matchedStatus = sp[1];
+    } else if (/^Status$/i.test(line) && i + 1 < slice.length && statusOnlyRe.test(slice[i + 1])) {
+      matchedStatus = slice[i + 1];
+      statusLineIdx = i + 1;
+    }
+
+    if (matchedStatus && i > 0) {
+      // Find lift name looking back 1-2 lines
+      let name = null;
+      for (let b = i - 1; b >= Math.max(0, i - 2); b--) {
+        if (rowPrefixedRe.test(slice[b])) break;
+        const cand = slice[b].replace(/\s+\d{2}:\d{2}[–-]\d{2}:\d{2}$/, "").trim();
+        if (cand && cand.length <= 55 && !ignoreNameRe.test(cand) && !hoursRe.test(cand) && !/^(Timetable|Start – end)/i.test(cand)) {
+          name = cand;
+          break;
         }
-        lifts.push({ name: line, status: sm[1], detail });
+      }
+      if (name) {
+        let detail = "";
+        for (let j = statusLineIdx + 1; j <= Math.min(statusLineIdx + 3, slice.length - 1); j++) {
+          const hm = slice[j].match(hoursRe);
+          if (hm) { detail = hm[1]; break; }
+          if (/^Opening hours$/i.test(slice[j]) && j + 1 < slice.length) {
+            const hm2 = slice[j + 1].match(hoursRe);
+            if (hm2) { detail = hm2[1]; break; }
+          }
+        }
+        lifts.push({ name, status: matchedStatus, detail });
       }
     }
   }
   return lifts;
 }
 
+async function parsePeakVisorLifts(pvUrl) {
+  const resp = await fetchWithTimeout(pvUrl, {}, 4800);
+  if (!resp.ok) return [];
+  return parsePeakVisorHtml(await resp.text());
+}
+
+async function fetchSnoCountryLiftCount(scUrl) {
+  try {
+    const resp = await fetchWithTimeout(scUrl, {}, 4000);
+    if (!resp.ok) return null;
+    const text = stripHtmlToText(await resp.text()).replace(/\n/g, " ");
+    const m = text.match(/Lifts\s*Open[\s:]*(\d+)\s*\/\s*(\d+)/i);
+    if (m) return { open: parseInt(m[1], 10), total: parseInt(m[2], 10) };
+  } catch (e) {}
+  return null;
+}
+
 async function parseBrightonLifts(meta) {
-  const resp = await fetchWithTimeout(meta.url);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const html = await resp.text();
-  let lifts = [];
+  const [officialRes, pvRes, scRes] = await Promise.allSettled([
+    (async () => {
+      const resp = await fetchWithTimeout(meta.url, {}, 3800);
+      if (!resp.ok) return [];
+      const html = await resp.text();
+      let lifts = [];
+      const objMatches = html.matchAll(/\{[^{}]{0,450}?"(?:name|Name|title)"\s*:\s*"(Crest 6|Crest Express|Explorer|Great Western Express|Majestic|Milly Express|Snake Creek|Snake Creek Express|Caterpillar|Porcupine)"[^{}]{0,450}?\}/gi);
+      for (const m of objMatches) {
+        try {
+          const o = JSON.parse(m[0]);
+          const name = o.name || o.Name || o.title;
+          const st = o.status || o.Status || (o.isOpen === true ? "open" : o.isOpen === false ? "closed" : null);
+          if (name && st) lifts.push({ name, status: st, detail: o.hours || o.Hours || "" });
+        } catch (e) {}
+      }
+      if (lifts.length === 0) {
+        const text = stripHtmlToText(html);
+        const startIdx = text.search(/Lift\s+Status/i);
+        const endIdx = text.search(/Trail\s+Status/i);
+        const section = startIdx >= 0 ? text.slice(startIdx, endIdx > startIdx ? endIdx : startIdx + 3500) : text;
+        lifts = matchKnownLiftsInText(section, ["Crest 6", "Explorer", "Great Western Express", "Majestic", "Milly Express", "Snake Creek", "Caterpillar", "Porcupine"]);
+      }
+      return lifts;
+    })(),
+    parsePeakVisorLifts("https://peakvisor.com/ski/usa/utah/brightonresort/live"),
+    fetchSnoCountryLiftCount("https://snocountry.com/snow-report/utah/brighton-resort/")
+  ]);
 
-  // Strategy 1: Embedded JSON lift objects inside script tags (Boyne / Next.js / Drupal)
-  const brightonNames = ["Crest 6", "Crest Express", "Explorer", "Great Western Express", "Majestic", "Milly Express", "Snake Creek", "Snake Creek Express", "Caterpillar", "Porcupine"];
-  const objMatches = html.matchAll(/\{[^{}]{0,450}?"(?:name|Name|title)"\s*:\s*"(Crest 6|Crest Express|Explorer|Great Western Express|Majestic|Milly Express|Snake Creek|Snake Creek Express|Caterpillar|Porcupine)"[^{}]{0,450}?\}/gi);
-  for (const m of objMatches) {
-    try {
-      const o = JSON.parse(m[0]);
-      const name = o.name || o.Name || o.title;
-      const st = o.status || o.Status || (o.isOpen === true ? "open" : o.isOpen === false ? "closed" : null);
-      if (name && st) lifts.push({ name, status: st, detail: o.hours || o.Hours || "" });
-    } catch (e) {}
-  }
+  const official = officialRes.status === "fulfilled" ? officialRes.value : [];
+  const pv = pvRes.status === "fulfilled" ? pvRes.value : [];
+  const sc = scRes.status === "fulfilled" ? scRes.value : null;
 
-  // Strategy 2: Server-rendered Lift Status -> Trail Status section
-  if (lifts.length === 0) {
-    const text = stripHtmlToText(html);
-    const startIdx = text.search(/Lift\s+Status/i);
-    const endIdx = text.search(/Trail\s+Status/i);
-    const section = startIdx >= 0
-      ? text.slice(startIdx, endIdx > startIdx ? endIdx : startIdx + 3500)
-      : text;
-    lifts = matchKnownLiftsInText(section, ["Crest 6", "Explorer", "Great Western Express", "Majestic", "Milly Express", "Snake Creek", "Caterpillar", "Porcupine"]);
-  }
-
-  if (lifts.length === 0) {
-    try {
-      lifts = await parsePeakVisorLifts("https://peakvisor.com/ski/usa/utah/brightonresort/live");
-    } catch (e) {}
-  }
-
-  return buildLiftEntry(meta, lifts);
+  if (official.length > 0) return buildLiftEntry(meta, official, null, null, "official");
+  if (pv.length > 0) return buildLiftEntry(meta, pv, null, null, "peakvisor");
+  if (sc) return buildLiftEntry(meta, [], sc.open, sc.total, "snocountry-count");
+  return buildLiftEntry(meta, [], null, null, "unavailable");
 }
 
 async function parseParkCityLifts(meta) {
-  let lifts = [];
-  let html = "";
-  try {
-    const resp = await fetchWithTimeout(meta.url, {}, 4500);
-    if (resp.ok) html = await resp.text();
-  } catch (e) {}
-
-  // Strategy 1: Find the FINAL FR.TerrainStatusFeed = {...} assignment using balanced brace parsing
-  let searchPos = html.length;
-  while (searchPos > 0 && lifts.length === 0) {
-    const assignIdx = html.lastIndexOf("FR.TerrainStatusFeed", searchPos - 1);
-    if (assignIdx < 0) break;
-    const eqIdx = html.indexOf("=", assignIdx);
-    const braceIdx = eqIdx >= 0 ? html.indexOf("{", eqIdx) : -1;
-    if (braceIdx >= 0 && braceIdx - eqIdx < 20) {
-      const jsonStr = extractBalancedJson(html, braceIdx);
-      if (jsonStr) {
-        try {
-          const feed = JSON.parse(jsonStr);
-          if (Array.isArray(feed.Lifts) && feed.Lifts.length > 0) {
-            for (const l of feed.Lifts) {
-              if (l && l.Name) {
-                const openT = l.OpenTime && !String(l.OpenTime).includes("Invalid") ? l.OpenTime : "";
-                const closeT = l.CloseTime && !String(l.CloseTime).includes("Invalid") ? l.CloseTime : "";
-                const hours = openT && closeT ? `${openT} - ${closeT}` : "";
-                lifts.push({ name: l.Name, status: l.Status || "closed", detail: hours });
+  const [officialRes, pvRes, scRes] = await Promise.allSettled([
+    (async () => {
+      const resp = await fetchWithTimeout(meta.url, {}, 3800);
+      if (!resp.ok) return [];
+      const html = await resp.text();
+      let lifts = [];
+      let searchPos = html.length;
+      while (searchPos > 0 && lifts.length === 0) {
+        const assignIdx = html.lastIndexOf("FR.TerrainStatusFeed", searchPos - 1);
+        if (assignIdx < 0) break;
+        const eqIdx = html.indexOf("=", assignIdx);
+        const braceIdx = eqIdx >= 0 ? html.indexOf("{", eqIdx) : -1;
+        if (braceIdx >= 0 && braceIdx - eqIdx < 20) {
+          const jsonStr = extractBalancedJson(html, braceIdx);
+          if (jsonStr) {
+            try {
+              const feed = JSON.parse(jsonStr);
+              if (Array.isArray(feed.Lifts) && feed.Lifts.length > 0) {
+                for (const l of feed.Lifts) {
+                  if (l && l.Name) {
+                    const openT = l.OpenTime && !String(l.OpenTime).includes("Invalid") ? l.OpenTime : "";
+                    const closeT = l.CloseTime && !String(l.CloseTime).includes("Invalid") ? l.CloseTime : "";
+                    lifts.push({ name: l.Name, status: l.Status || "closed", detail: openT && closeT ? `${openT} - ${closeT}` : "" });
+                  }
+                }
               }
-            }
+            } catch (e) {}
           }
-        } catch (e) {}
-      }
-    }
-    searchPos = assignIdx;
-  }
-
-  // Strategy 2: Fallback text parse if TerrainStatusFeed format changes
-  if (lifts.length === 0) {
-    const text = stripHtmlToText(html);
-    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
-    const typeRe = /^(six|quad|triple|double|gondola|combination|conveyor|t-bar|tram)$/i;
-    const statusRe = /^(Open|Closed|On-Hold|On Hold|Scheduled|Unknown)$/i;
-    for (let i = 0; i < lines.length - 2; i++) {
-      if (typeRe.test(lines[i])) {
-        const rawName = lines[i + 1].replace(/\s*(Invalid date|\d{1,2}:\d{2}\s*[AP]M)[\s\S]*$/i, "").trim();
-        const status = lines[i + 2];
-        if (rawName && statusRe.test(status)) {
-          lifts.push({ name: rawName, status, detail: "" });
         }
+        searchPos = assignIdx;
       }
-    }
-  }
+      return lifts;
+    })(),
+    parsePeakVisorLifts("https://peakvisor.com/ski-resort/parkcitymountain.html"),
+    fetchSnoCountryLiftCount("https://snocountry.com/snow-report/utah/park-city-mountain-resort/")
+  ]);
 
-  if (lifts.length === 0) {
-    try {
-      lifts = await parsePeakVisorLifts("https://peakvisor.com/ski-resort/parkcitymountain.html");
-    } catch (e) {}
-  }
+  const official = officialRes.status === "fulfilled" ? officialRes.value : [];
+  const pv = pvRes.status === "fulfilled" ? pvRes.value : [];
+  const sc = scRes.status === "fulfilled" ? scRes.value : null;
 
-  return buildLiftEntry(meta, lifts);
+  if (official.length > 0) return buildLiftEntry(meta, official, null, null, "official");
+  if (pv.length > 0) return buildLiftEntry(meta, pv, null, null, "peakvisor");
+  if (sc) return buildLiftEntry(meta, [], sc.open, sc.total, "snocountry-count");
+  return buildLiftEntry(meta, [], null, null, "unavailable");
 }
 
 async function parseSnowbasinLifts(meta) {
