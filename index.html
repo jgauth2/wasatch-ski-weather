@@ -2272,6 +2272,27 @@
         }
       }
 
+    
+      .ov-uac-header-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #f8fafc;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-decoration: none;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        transition: background 0.15s ease;
+      }
+      .ov-uac-header-pill:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+
     </style>
   </head>
   <body>
@@ -2338,25 +2359,17 @@
     </section>
 
     <main id="dashboard" class="container">
-      <!-- 0. WASATCH MOUNTAIN OVERVIEW HERO CARD -->
+      <!-- 0. OVERVIEW HERO CARD -->
       <div id="card-overview" class="card">
-        <div class="ov-header" data-toggle-card="card-overview">
-          <div class="ov-header-left">
-            <span class="ov-header-title">Overview</span>
-            <span class="ov-live-pill">Live Summary</span>
-          </div>
-          <div class="ov-header-right">
-            <a id="ov-uac-top-link" class="ov-uac-link" href="https://utahavalanchecenter.org/forecast/salt-lake" target="_blank" rel="noopener" onclick="event.stopPropagation();">
-              <div class="ov-uac-rose" id="ov-uac-rose"></div>
-              <div class="ov-uac-meta">
-                <div class="ov-uac-top-row">
-                  <span class="ov-uac-label">UAC Danger</span>
-                  <span class="ov-uac-badge" id="ov-uac-badge" style="background:#f1f5f9;color:#475569;">Loading</span>
-                </div>
-                <span class="ov-uac-sub">Salt Lake UAC Report ↗</span>
-              </div>
+        <div class="card-header header-1" data-toggle-card="card-overview">
+          <span class="h-title">Overview</span>
+          <div class="h-right">
+            <a id="ov-uac-top-link" class="ov-uac-header-pill" href="https://utahavalanchecenter.org/forecast/salt-lake" target="_blank" rel="noopener" onclick="event.stopPropagation();">
+              <span>UAC:</span>
+              <span id="ov-uac-badge" class="ov-uac-badge" style="background:#f1f5f9;color:#475569;">Loading</span>
+              <span style="opacity:0.85;">↗</span>
             </a>
-            <span class="ov-chevron">⌄</span>
+            <span class="chevron">⌄</span>
           </div>
         </div>
         <div class="card-body ov-body" id="wasatch-overview-body">
@@ -2367,7 +2380,7 @@
       <!-- 1. SALT LAKE VALLEY (Direct NWS API in Browser) -->
       <div id="card-slc" class="card collapsed" style="grid-column: 1 / -1;">
         <div class="card-header header-1" data-toggle-card="card-slc">
-          <span class="h-title">Salt Lake Valley <span class="h-badge">Direct NWS API</span></span>
+          <span class="h-title">Salt Lake Valley</span>
           <div class="h-right"><span class="h-time" id="slc-header-date">Live NWS</span><span class="chevron">⌄</span></div>
         </div>
         <div class="card-body">
@@ -2379,7 +2392,7 @@
       <!-- 2. MOUNTAIN CONDITIONS -->
       <div id="card-telemetry" class="card">
         <div class="card-header header-2" data-toggle-card="card-telemetry">
-          <span class="h-title">Mountain Conditions <span class="h-badge" id="telemetry-count-badge">9 Shown</span></span>
+          <span class="h-title">Mountain Conditions</span>
           <div class="h-right"><span class="h-time" id="telemetry-header-date">11:38 am</span><span class="chevron">⌄</span></div>
         </div>
         <div class="card-body">
@@ -2398,7 +2411,7 @@
       <!-- 3. MOUNTAIN FORECAST -->
       <div id="card-forecast" class="card">
         <div class="card-header header-3" data-toggle-card="card-forecast">
-          <span class="h-title">Mountain Forecast <span class="h-badge">NWS AVG</span></span>
+          <span class="h-title">Mountain Forecast</span>
           <div class="h-right"><span class="h-time" id="plumes-header-date">12:05 pm</span><span class="chevron">⌄</span></div>
         </div>
         <div class="card-body">
@@ -2477,7 +2490,7 @@
       <!-- 8. U OF U PLUMES -->
       <div id="card-plumes" class="card" style="grid-column: 1 / -1;">
         <div class="card-header header-8" data-toggle-card="card-plumes">
-          <span class="h-title">U of U Plumes <span class="h-badge">GEFS Model (CLN)</span></span>
+          <span class="h-title">U of U Plumes</span>
           <div class="h-right"><span class="h-time" id="uofu-run-label">GEFS Model</span><span class="chevron">⌄</span></div>
         </div>
         <div class="card-body">
@@ -2490,7 +2503,7 @@
       <!-- 9. RESORT WEBCAMS -->
       <div id="card-webcams" class="card" style="grid-column: 1 / -1;">
         <div class="card-header header-9" data-toggle-card="card-webcams">
-          <span class="h-title">Resort Webcams <span class="h-badge" id="cam-filter-badge">Live</span></span>
+          <span class="h-title">Resort Webcams</span>
           <div class="h-right"><span class="h-time">Live</span><span class="chevron">⌄</span></div>
         </div>
         <div class="card-body">
@@ -2502,7 +2515,7 @@
       <!-- 9B. LIFT STATUS (Auto-Collapsed) -->
       <div id="card-lifts" class="card collapsed" style="grid-column: 1 / -1;">
         <div class="card-header header-9" data-toggle-card="card-lifts">
-          <span class="h-title">Lift Status <span class="h-badge" id="lift-summary-badge">Live</span></span>
+          <span class="h-title">Lift Status</span>
           <div class="h-right"><span class="h-time" id="lift-sync-time">Live</span><span class="chevron">⌄</span></div>
         </div>
         <div class="card-body">
@@ -2597,7 +2610,7 @@
           parkingTitle: "Alta",
           parkingUrl: "https://reserve.altaparking.com",
           parkingLinkText: "Parking & Road Info",
-          parkingNote: "Res required Fri–Sun & Holidays (8am–1pm). Also required early morning weekdays (altaearlyparking.com)."
+          parkingNote: "26/27: Res req Fri–Sun & Hol 8am–1pm (Dec 11–Apr 4 + Apr 25); $25 ($10 w/ online ticket, free w/ pass key). Daily 6am early res ($15 M–Th, $25 F–Su/Hol). Free M–Th after 8am & daily after 1pm. $100 no-show fee after 1st warning."
         },
         {
           id: "snowbird",
@@ -2610,9 +2623,9 @@
           webcamUrl: "https://www.snowbird.com/the-mountain/webcams/",
           liftUrl: "https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/",
           parkingTitle: "Snowbird",
-          parkingUrl: "https://www.snowbird.com/parking",
+          parkingUrl: "https://www.snowbird.com/the-mountain/parking/parking-overview/",
           parkingLinkText: "Parking Info",
-          parkingNote: "Free parking is limited & first-come; paid reservations & carpool lots available."
+          parkingNote: "26/27: Most lots free first-come (Entry 1, Wilbere, Main, Bypass); free 3+ carpool spots. Paid reserved spots from $30. New: Season passholders get 1 free rolling reservation in Upper Gad Valley Lot."
         },
         {
           id: "brighton",
@@ -2627,7 +2640,7 @@
           parkingTitle: "Brighton",
           parkingUrl: "https://reservenski.parkbrightonresort.com",
           parkingLinkText: "Reservations & Info",
-          parkingNote: "Res required Fri–Sun & Holidays."
+          parkingNote: "26/27: Res req Fri–Sun & expanded Holidays before 12pm (Dec 4–Apr 18): $25 (1–3ppl), $10 carpool (4+), free for eligible passholders. Free Mon–Thu (non-hol) & daily after 12pm."
         },
         {
           id: "solitude",
@@ -2642,7 +2655,7 @@
           parkingTitle: "Solitude",
           parkingUrl: "https://reservenski.parksolitude.com",
           parkingLinkText: "Reservations & Info",
-          parkingNote: "Res required Fri–Sun & Holidays (starting Dec 5). Roadside status at ParkBCC.com."
+          parkingNote: "26/27: Moonbeam res req Fri–Sun & Hol before 11am (Dec 18–Mar 28): $35 (1–3ppl), free for 4+ carpool (res still req). New: Free daily after 11am (no res) & free Mon–Thu (non-hol)."
         },
         {
           id: "spruces",
@@ -2671,7 +2684,7 @@
           parkingTitle: "Park City Mtn",
           parkingUrl: "https://www.parkcitymountain.com/plan-your-trip/getting-here/parking.aspx",
           parkingLinkText: "Reservations",
-          parkingNote: "Res required at Mtn Village (free with 4+ carpool). Canyons Village Cabriolet lot is free."
+          parkingNote: "26/27: Mtn Village res req daily before 12pm ($29 surface, $50 garage, free 4+ carpool w/ res in First Time; free after 12pm). Canyons Village: New parking garage ($29, free after 12pm & 4+ carpool) + limited free first-come lot."
         },
         {
           id: "deer-valley",
@@ -2686,7 +2699,7 @@
           parkingTitle: "Deer Valley",
           parkingUrl: "https://www.deervalley.com/plan-your-trip/getting-here",
           parkingLinkText: "Getting Here",
-          parkingNote: "Mostly free. Pilot paid reservations at Jordanelle."
+          parkingNote: "26/27: Free, no reservations at Snow Park & East Village (3+ carpool priority in Snow Park Lot 2 weekends). Paid parking for day-ticket holders at Jordanelle Base."
         },
         {
           id: "snowbasin",
@@ -2701,7 +2714,7 @@
           parkingTitle: "Snowbasin",
           parkingUrl: "https://www.snowbasin.com/getting-here/parking",
           parkingLinkText: "Parking Info",
-          parkingNote: "Free; no res required. Earl's Lot A carpool (3+) on weekends."
+          parkingNote: "26/27: Free, no reservations. Earl's Lots A–E reserved for 3+ carpool until 11am on weekends/hol (express access to Lot A; Lot A weekdays). Free UTA Ski Bus for passholders & Ikon."
         },
         {
           id: "powder-mountain",
@@ -2714,9 +2727,9 @@
           webcamUrl: "https://powdermountain.com/conditions",
           liftUrl: "https://powdermountain.com/conditions",
           parkingTitle: "Powder Mountain",
-          parkingUrl: "https://powdermountain.com/conditions",
+          parkingUrl: "https://powdermountain.com/parking",
           parkingLinkText: "Parking & Zones",
-          parkingNote: "Mon–Fri Free. Sat–Sun & Holidays $12 via ParkMobile on-site (Free with 3+ carpool or after 1pm)."
+          parkingNote: "26/27: Mon–Fri free. Sat–Sun & Holidays $12 via ParkMobile on-site (free 3+ carpool anytime & free daily after 1pm)."
         }
       ];
 
@@ -3259,6 +3272,7 @@
         let uacJsonRose = "";
         const uacJsonUrl = "https://utahavalanchecenter.org/forecast/salt-lake/json";
         for (const jUrl of [
+          "https://r.jina.ai/" + uacJsonUrl,
           "https://api.allorigins.win/raw?url=" + encodeURIComponent(uacJsonUrl) + "&t=" + Math.floor(Date.now() / 60000),
           "https://api.codetabs.com/v1/proxy?quest=" + uacJsonUrl,
           "https://corsproxy.io/?" + encodeURIComponent(uacJsonUrl)
@@ -3266,10 +3280,19 @@
           try {
             const jr = await fetch(jUrl, { cache: "no-store" });
             if (jr && jr.ok) {
-              const jData = await jr.json();
-              const adv = jData && Array.isArray(jData.advisories) && jData.advisories[0] && jData.advisories[0].advisory;
-              if (adv && adv.overall_danger_rose_image) {
-                const rawR = adv.overall_danger_rose_image;
+              const rawTxt = await jr.text();
+              const jsonStart = rawTxt.indexOf('{"advisories"');
+              const slice = jsonStart >= 0 ? rawTxt.slice(jsonStart) : rawTxt;
+              let rawR = "";
+              try {
+                const jData = JSON.parse(slice);
+                const adv = jData && Array.isArray(jData.advisories) && jData.advisories[0] && jData.advisories[0].advisory;
+                if (adv && adv.overall_danger_rose_image) rawR = adv.overall_danger_rose_image;
+              } catch (pe) {
+                const rm = rawTxt.match(/"overall_danger_rose_image"\s*:\s*"([^"]+)"/i);
+                if (rm && rm[1]) rawR = rm[1].replace(/\\\//g, "/");
+              }
+              if (rawR) {
                 uacJsonRose = rawR.startsWith("http") ? rawR : "https://utahavalanchecenter.org" + (rawR.startsWith("/") ? "" : "/") + rawR;
                 break;
               }
@@ -3995,7 +4018,7 @@
       function renderTelemetry() {
         const list = getFilteredAndSortedResorts(true);
         const container = document.getElementById("telemetry-container");
-        document.getElementById("telemetry-count-badge").textContent = `${list.length} Shown`;
+        const tBadge = document.getElementById("telemetry-count-badge"); if (tBadge) tBadge.textContent = `${list.length} Shown`;
 
         if (list.length === 0) {
           container.innerHTML = `<div style="padding:20px; text-align:center; color:#64748b;">No resorts selected. Click "Show All Resorts" above.</div>`;
@@ -4342,7 +4365,7 @@
         const list = getFilteredAndSortedResorts(false);
         const container = document.getElementById("cam-container");
         container.innerHTML = "";
-        document.getElementById("cam-filter-badge").textContent = `${list.length} Resorts`;
+        const cBadge = document.getElementById("cam-filter-badge"); if (cBadge) cBadge.textContent = `${list.length} Resorts`;
 
         const getResortUrl = (n) => {
           const directLinks = {

@@ -397,18 +397,30 @@ async function fetchUacAvalanche() {
   const uacJsonUrl = "https://utahavalanchecenter.org/forecast/salt-lake/json";
   const jsonCandidates = [
     { url: uacJsonUrl, headers: { "User-Agent": ua, "Accept": "application/json" } },
+    { url: "https://r.jina.ai/" + uacJsonUrl, headers: { "Accept": "text/plain" } },
     { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(uacJsonUrl) + "&t=" + Math.floor(Date.now() / 60000), headers: {} },
     { url: "https://api.codetabs.com/v1/proxy?quest=" + uacJsonUrl, headers: {} }
   ];
   for (const jc of jsonCandidates) {
     try {
-      const jr = await fetchWithTimeout(jc.url, { headers: jc.headers }, 3500);
+      const jr = await fetchWithTimeout(jc.url, { headers: jc.headers }, 4000);
       if (jr && jr.ok) {
-        const parsedJ = await jr.json();
-        const adv = parsedJ && Array.isArray(parsedJ.advisories) && parsedJ.advisories[0] && parsedJ.advisories[0].advisory;
-        if (adv) {
-          uacJsonAdvisory = adv;
-          break;
+        const rawTxt = await jr.text();
+        const jsonStart = rawTxt.indexOf('{"advisories"');
+        const jsonSlice = jsonStart >= 0 ? rawTxt.slice(jsonStart) : rawTxt;
+        try {
+          const parsedJ = JSON.parse(jsonSlice);
+          const adv = parsedJ && Array.isArray(parsedJ.advisories) && parsedJ.advisories[0] && parsedJ.advisories[0].advisory;
+          if (adv) {
+            uacJsonAdvisory = adv;
+            break;
+          }
+        } catch (parseErr) {
+          const rm = rawTxt.match(/"overall_danger_rose_image"\s*:\s*"([^"]+)"/i);
+          if (rm && rm[1]) {
+            uacJsonAdvisory = { overall_danger_rose_image: rm[1].replace(/\\\//g, "/") };
+            break;
+          }
         }
       }
     } catch (e) {}
@@ -417,7 +429,7 @@ async function fetchUacAvalanche() {
   // 2. Fetch full UAC Salt Lake forecast text (Bottom Line + Weather and Snow) via direct UAC, Jina Reader, and CORS proxies
   const candidateUrls = [
     { url: targetUrl, headers: { "User-Agent": ua }, isMarkdown: false },
-    { url: "https://r.jina.ai/" + targetUrl, headers: { "Accept": "text/plain", "X-Return-Format": "text" }, isMarkdown: true },
+    { url: "https://r.jina.ai/" + targetUrl, headers: { "Accept": "text/plain" }, isMarkdown: true },
     { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl) + "&t=" + Math.floor(Date.now() / 60000), headers: {}, isMarkdown: false },
     { url: "https://api.codetabs.com/v1/proxy?quest=" + targetUrl, headers: {}, isMarkdown: false }
   ];
