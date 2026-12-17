@@ -392,6 +392,28 @@ async function fetchUacAvalanche() {
     }
   } catch (e) {}
 
+  // 1b. Fetch official UAC Salt Lake JSON API (authoritative overall_danger_rose_image + bottom_line + weather)
+  let uacJsonAdvisory = null;
+  const uacJsonUrl = "https://utahavalanchecenter.org/forecast/salt-lake/json";
+  const jsonCandidates = [
+    { url: uacJsonUrl, headers: { "User-Agent": ua, "Accept": "application/json" } },
+    { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(uacJsonUrl) + "&t=" + Math.floor(Date.now() / 60000), headers: {} },
+    { url: "https://api.codetabs.com/v1/proxy?quest=" + uacJsonUrl, headers: {} }
+  ];
+  for (const jc of jsonCandidates) {
+    try {
+      const jr = await fetchWithTimeout(jc.url, { headers: jc.headers }, 3500);
+      if (jr && jr.ok) {
+        const parsedJ = await jr.json();
+        const adv = parsedJ && Array.isArray(parsedJ.advisories) && parsedJ.advisories[0] && parsedJ.advisories[0].advisory;
+        if (adv) {
+          uacJsonAdvisory = adv;
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+
   // 2. Fetch full UAC Salt Lake forecast text (Bottom Line + Weather and Snow) via direct UAC, Jina Reader, and CORS proxies
   const candidateUrls = [
     { url: targetUrl, headers: { "User-Agent": ua }, isMarkdown: false },
@@ -478,12 +500,31 @@ async function fetchUacAvalanche() {
       }
     }
 
-    // Danger rose image (if HTML was fetched)
-    if (!isMarkdown) {
-      const roseMatch = uacRaw.match(/src=["']([^"']*?(?:forecast\/20\d\d|danger\/rating)[^"']*?\.(?:png|svg|jpg))["']/i);
-      if (roseMatch && roseMatch[1]) {
-        roseUrl = roseMatch[1].startsWith("http") ? roseMatch[1] : "https://utahavalanchecenter.org" + roseMatch[1];
-      }
+    // Danger rose image (from HTML or Markdown)
+    const roseMatch = uacRaw.match(/(?:src=["']|\()((?:https?:\/\/utahavalanchecenter\.org)?\/sites\/default\/files\/[^"'\s)]*(?:rose|danger|forecast\/20\d\d)[^"'\s)]*\.(?:png|svg|jpg|jpeg))["')]/i)
+      || uacRaw.match(/src=["']([^"']*?(?:forecast\/20\d\d|danger[-_]rose|danger\/rating)[^"']*?\.(?:png|svg|jpg|jpeg))["']/i);
+    if (roseMatch && roseMatch[1]) {
+      roseUrl = roseMatch[1].startsWith("http") ? roseMatch[1] : "https://utahavalanchecenter.org" + roseMatch[1];
+    }
+  }
+
+  // Prefer official UAC JSON advisory overall_danger_rose_image (exact unedited UAC rose)
+  if (uacJsonAdvisory) {
+    const rawRose = uacJsonAdvisory.overall_danger_rose_image || "";
+    if (rawRose) {
+      roseUrl = rawRose.startsWith("http") ? rawRose : "https://utahavalanchecenter.org" + (rawRose.startsWith("/") ? "" : "/") + rawRose;
+    }
+    if (!bottomLine && uacJsonAdvisory.bottom_line) {
+      bottomLine = cleanText(uacJsonAdvisory.bottom_line);
+    }
+    if (!weather && uacJsonAdvisory.current_conditions) {
+      weather = cleanText(uacJsonAdvisory.current_conditions);
+    }
+    if (!dangerLevel && uacJsonAdvisory.overall_danger_rating) {
+      dangerLevel = String(uacJsonAdvisory.overall_danger_rating).trim();
+    }
+    if (!dateIssued && uacJsonAdvisory.date_issued) {
+      dateIssued = String(uacJsonAdvisory.date_issued).trim();
     }
   }
 
