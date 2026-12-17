@@ -130,6 +130,8 @@ exports.handler = async function (event) {
       result = await fetchRoadsAndSigns();
     } else if (query === "cams") {
       result = await fetchWebcams();
+    } else if (query === "lifts") {
+      result = await fetchLiftStatus();
     } else {
       const [stations, resortReports, avgForecast, avy, weenies, xc] = await Promise.allSettled([
         fetchWeatherStations(),
@@ -806,4 +808,479 @@ async function fetchWebcams() {
   };
 
   return { resorts };
+}
+// =========================================================================
+// LIVE RESORT LIFT STATUS (All 8 Lift-Served Wasatch Resorts)
+// =========================================================================
+const LIFT_RESORT_META = [
+  { id: "alta", name: "Alta", skiUtahName: "Alta Ski Area", url: "https://www.alta.com/lift-terrain-status" },
+  { id: "snowbird", name: "Snowbird", skiUtahName: "Snowbird", url: "https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/" },
+  { id: "brighton", name: "Brighton", skiUtahName: "Brighton", url: "https://www.brightonresort.com/conditions" },
+  { id: "solitude", name: "Solitude", skiUtahName: "Solitude Mountain Resort", url: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" },
+  { id: "park-city", name: "Park City", skiUtahName: "Park City Mountain", url: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx" },
+  { id: "deer-valley", name: "Deer Valley", skiUtahName: "Deer Valley Resort", url: "https://www.deervalley.com/explore-the-mountain/mountain-report" },
+  { id: "snowbasin", name: "Snowbasin", skiUtahName: "Snowbasin Resort", url: "https://www.snowbasin.com/The-Mountain/Mountain-Report" },
+  { id: "powder-mountain", name: "Powder Mountain", skiUtahName: "Powder Mountain", url: "https://powdermountain.com/conditions" }
+];
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/json,text/plain,*/*",
+        ...(options.headers || {})
+      }
+    });
+    return resp;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function normalizeLiftStatus(raw) {
+  const s = String(raw || "").toLowerCase().trim();
+  if (!s) return "closed";
+  if (s === "open" || s === "lift open" || s === "true" || s === "1" || s.startsWith("open")) return "open";
+  if (s.includes("hold") || s.includes("delay") || s.includes("wind") || s.includes("standby")) return "hold";
+  if (s.includes("sched") || s.includes("expect")) return "scheduled";
+  return "closed";
+}
+
+function stripHtmlToText(html) {
+  return String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#x27;|&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&mdash;|&#8212;/g, "—")
+    .replace(/&ndash;|&#8211;/g, "–")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n+/g, "\n")
+    .trim();
+}
+
+function sortAndDedupeLifts(lifts) {
+  const seen = new Map();
+  for (const l of lifts) {
+    const name = String(l.name || "").replace(/\s+/g, " ").trim();
+    if (!name || name.length > 60) continue;
+    const key = name.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, {
+        name,
+        status: normalizeLiftStatus(l.status),
+        detail: l.detail ? String(l.detail).trim() : ""
+      });
+    }
+  }
+  const rank = { open: 0, hold: 1, scheduled: 2, closed: 3 };
+  return Array.from(seen.values()).sort((a, b) => {
+    const ra = rank[a.status] ?? 3;
+    const rb = rank[b.status] ?? 3;
+    if (ra !== rb) return ra - rb;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+function buildLiftEntry(meta, lifts, fallbackOpen = null, fallbackTotal = null, source = "official") {
+  const cleanLifts = sortAndDedupeLifts(lifts || []);
+  const openCount = cleanLifts.length > 0
+    ? cleanLifts.filter(l => l.status === "open").length
+    : fallbackOpen;
+  const totalCount = cleanLifts.length > 0
+    ? cleanLifts.length
+    : fallbackTotal;
+  return {
+    id: meta.id,
+    name: meta.name,
+    url: meta.url,
+    openCount,
+    totalCount,
+    lifts: cleanLifts,
+    source
+  };
+}
+
+function extractMtnPowderLiftsFromJson(obj) {
+  const found = [];
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (Array.isArray(node.Lifts)) {
+      for (const l of node.Lifts) {
+        if (l && l.Name) {
+          const hours = (l.OpenTime && l.CloseTime) ? `${l.OpenTime}–${l.CloseTime}` : (l.Hours || "");
+          found.push({ name: l.Name, status: l.Status || l.StatusEnglish || "closed", detail: hours });
+        }
+      }
+    }
+    if (Array.isArray(node.MountainAreas)) {
+      for (const area of node.MountainAreas) walk(area);
+    }
+    if (Array.isArray(node.Resorts)) {
+      for (const r of node.Resorts) walk(r);
+    }
+  };
+  walk(obj);
+  return found;
+}
+
+async function parseAlterraResort(meta) {
+  const resp = await fetchWithTimeout(meta.url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const html = await resp.text();
+  let lifts = [];
+
+  // Strategy 1: Embedded JSON or MtnPowder token/resortId in page
+  const tokenMatch = html.match(/bearer_token["']?\s*[:=]\s*["']([A-Za-z0-9._-]+)["']/i);
+  const resortIdMatch = html.match(/resortId["']?\s*[:=]\s*["']?(\d+)["']?/i);
+  if (tokenMatch && resortIdMatch) {
+    try {
+      const mpUrl = `https://mtnpowder.com/feed/v3.json?bearer_token=${encodeURIComponent(tokenMatch[1])}&resortId%5B%5D=${resortIdMatch[1]}`;
+      const mpResp = await fetchWithTimeout(mpUrl, {}, 6000);
+      if (mpResp.ok) {
+        const mpJson = await mpResp.json();
+        lifts = extractMtnPowderLiftsFromJson(mpJson);
+      }
+    } catch (e) {}
+  }
+
+  // Strategy 2: Embedded JSON blocks in HTML ("Lifts":[{...}])
+  if (lifts.length === 0) {
+    const jsonMatches = html.matchAll(/"Lifts"\s*:\s*(\[[\s\S]*?\])(?=\s*,\s*"[A-Za-z]|\s*\})/g);
+    for (const m of jsonMatches) {
+      try {
+        const arr = JSON.parse(m[1]);
+        if (Array.isArray(arr)) {
+          for (const l of arr) {
+            if (l && (l.Name || l.name)) {
+              lifts.push({ name: l.Name || l.name, status: l.Status || l.status || "closed", detail: l.Hours || "" });
+            }
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Strategy 3: Server-rendered text between "Lifts" and "Trails"
+  if (lifts.length === 0) {
+    const text = stripHtmlToText(html);
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+    const startIdx = lines.findIndex(l => /^Lifts$/i.test(l));
+    if (startIdx >= 0) {
+      const endIdx = lines.findIndex((l, i) => i > startIdx + 2 && /^Trails$/i.test(l));
+      const slice = lines.slice(startIdx + 1, endIdx > startIdx ? endIdx : startIdx + 200);
+      const timeRe = /^(\d{1,2}:\d{2}\s*[AP]M\s*[—–-]\s*\d{1,2}:\d{2}\s*[AP]M|Closed\s*[—–-]\s*Closed)$/i;
+      const statusRe = /^(Open|Closed|On Hold|Scheduled|Delayed|Hold)$/i;
+      for (let i = 1; i < slice.length - 1; i++) {
+        if (timeRe.test(slice[i]) && statusRe.test(slice[i + 1])) {
+          const name = slice[i - 1];
+          if (!/^(Show Closed|Lifts|\d+\/\d+\s*Open)$/i.test(name)) {
+            lifts.push({ name, status: slice[i + 1], detail: slice[i].includes("Closed") ? "" : slice[i] });
+          }
+        }
+      }
+    }
+  }
+
+  return buildLiftEntry(meta, lifts);
+}
+
+async function parseSnowbirdLifts(meta) {
+  const resp = await fetchWithTimeout("https://api.snowbird.com/api/v1/dor/agent-friendly/lifts");
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const md = await resp.text();
+  const lifts = [];
+  const rows = md.split("\n");
+  for (const row of rows) {
+    if (!row.trim().startsWith("|")) continue;
+    const cols = row.split("|").map(c => c.trim()).filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+    if (cols.length < 3) continue;
+    if (/^Name$/i.test(cols[0]) || /^[-:]+$/.test(cols[0])) continue;
+    const name = cols[0];
+    const status = cols[2];
+    const hours = cols[5] && cols[5] !== "N/A" && cols[5] !== "Closed" ? cols[5] : "";
+    const notes = cols[6] && cols[6] !== "N/A" ? cols[6] : "";
+    const detail = [notes, hours].filter(Boolean).join(" • ");
+    lifts.push({ name, status, detail });
+  }
+  return buildLiftEntry(meta, lifts);
+}
+
+async function parseAltaLifts(meta) {
+  const resp = await fetchWithTimeout(meta.url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const html = await resp.text();
+  let lifts = [];
+
+  // Strategy 1: Embedded JSON ("lifts":[...])
+  const jsonMatch = html.match(/"lifts"\s*:\s*(\[[\s\S]*?\])(?=\s*,\s*"|\s*\})/i);
+  if (jsonMatch) {
+    try {
+      const arr = JSON.parse(jsonMatch[1]);
+      for (const l of arr) {
+        if (l && (l.name || l.title)) {
+          lifts.push({ name: l.name || l.title, status: l.open === true ? "open" : (l.status || "closed"), detail: "" });
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Strategy 2: Server-rendered HTML text around known Alta lifts
+  if (lifts.length === 0) {
+    const text = stripHtmlToText(html);
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+    const statusRe = /^(Open|Closed|On Hold|Scheduled|Delayed|Hold)$/i;
+    for (let i = 0; i < lines.length - 2; i++) {
+      if (/^(Closes|Opens)\s+daily$/i.test(lines[i])) {
+        const name = lines[i - 1];
+        if (!name || name.length > 40) continue;
+        let status = null;
+        let detail = "";
+        for (let j = i + 1; j <= Math.min(i + 5, lines.length - 1); j++) {
+          if (/^@\s*\d/.test(lines[j])) detail = `${lines[i]} ${lines[j]}`;
+          if (!status && statusRe.test(lines[j])) status = lines[j];
+        }
+        if (status) lifts.push({ name, status, detail });
+      }
+    }
+  }
+
+  return buildLiftEntry(meta, lifts);
+}
+
+async function parseBrightonLifts(meta) {
+  const resp = await fetchWithTimeout(meta.url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const html = await resp.text();
+  let lifts = [];
+
+  // Strategy 1: Embedded JSON in script tags
+  const jsonMatches = html.matchAll(/"lifts"\s*:\s*(\[[\s\S]*?\])(?=\s*,\s*"|\s*\})/gi);
+  for (const m of jsonMatches) {
+    try {
+      const arr = JSON.parse(m[1]);
+      for (const l of arr) {
+        if (l && (l.name || l.Name) && (l.status || l.Status)) {
+          lifts.push({ name: l.name || l.Name, status: l.status || l.Status, detail: l.hours || "" });
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Strategy 2: Server-rendered Lift Status section
+  if (lifts.length === 0) {
+    const text = stripHtmlToText(html);
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+    const startIdx = lines.findIndex(l => /^Lift Status$/i.test(l));
+    if (startIdx >= 0) {
+      const endIdx = lines.findIndex((l, i) => i > startIdx + 2 && /^Trail Status$/i.test(l));
+      const slice = lines.slice(startIdx + 1, endIdx > startIdx ? endIdx : startIdx + 120);
+      const typeRe = /(Chairlift|Magic Carpet|Gondola|Surface|Tram|Conveyor)/i;
+      const statusRe = /^(Open|Closed|On Hold|Scheduled|Delayed|Hold)$/i;
+      for (let i = 0; i < slice.length - 2; i++) {
+        if (typeRe.test(slice[i])) {
+          const name = slice[i + 1];
+          let status = null;
+          let detail = "";
+          for (let j = i + 2; j <= Math.min(i + 4, slice.length - 1); j++) {
+            if (!status && statusRe.test(slice[j])) status = slice[j];
+            else if (/\d{1,2}:\d{2}\s*[AP]M/i.test(slice[j])) detail = slice[j];
+          }
+          if (name && status && !statusRe.test(name)) {
+            lifts.push({ name, status, detail });
+          }
+        }
+      }
+    }
+  }
+
+  return buildLiftEntry(meta, lifts);
+}
+
+async function parseParkCityLifts(meta) {
+  const resp = await fetchWithTimeout(meta.url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const html = await resp.text();
+  let lifts = [];
+
+  // Strategy 1: Vail FR.TerrainStatusFeed embedded JSON
+  const feedMatch = html.match(/FR\.TerrainStatusFeed\s*=\s*(\{[\s\S]*?\});\s*(?:\n|<\/script>)/);
+  if (feedMatch) {
+    try {
+      const feed = JSON.parse(feedMatch[1]);
+      if (Array.isArray(feed.Lifts)) {
+        for (const l of feed.Lifts) {
+          if (l && l.Name) {
+            const hours = (l.OpenTime && l.CloseTime && !String(l.OpenTime).includes("Invalid"))
+              ? `${l.OpenTime} - ${l.CloseTime}`
+              : "";
+            lifts.push({ name: l.Name, status: l.Status || "closed", detail: hours });
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Strategy 2: Fallback text parse if TerrainStatusFeed format changes
+  if (lifts.length === 0) {
+    const text = stripHtmlToText(html);
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+    const typeRe = /^(six|quad|triple|double|gondola|combination|conveyor|t-bar|tram)$/i;
+    const statusRe = /^(Open|Closed|On-Hold|On Hold|Scheduled|Unknown)$/i;
+    for (let i = 0; i < lines.length - 2; i++) {
+      if (typeRe.test(lines[i])) {
+        const rawName = lines[i + 1].replace(/\s*(Invalid date|\d{1,2}:\d{2}\s*[AP]M)[\s\S]*$/i, "").trim();
+        const status = lines[i + 2];
+        if (rawName && statusRe.test(status)) {
+          lifts.push({ name: rawName, status, detail: "" });
+        }
+      }
+    }
+  }
+
+  return buildLiftEntry(meta, lifts);
+}
+
+async function parseSnowbasinLifts(meta) {
+  const resp = await fetchWithTimeout(meta.url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const html = await resp.text();
+  let lifts = [];
+
+  // Parse HTML <tr> rows from the Lifts table (Lift Name | Lift Type | Status | Hours)
+  const trMatches = html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
+  for (const tr of trMatches) {
+    const tds = Array.from(tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)).map(m =>
+      stripHtmlToText(m[1]).replace(/\n/g, " ").trim()
+    );
+    if (tds.length >= 3 && /(Lift Open|Lift Closed|On Hold|Scheduled|Delayed)/i.test(tds[2])) {
+      const name = tds[0];
+      const status = tds[2].replace(/^Lift\s+/i, "");
+      const hours = tds[3] || "";
+      if (name && !/^Lift Name$/i.test(name)) {
+        lifts.push({ name, status, detail: hours });
+      }
+    }
+  }
+
+  return buildLiftEntry(meta, lifts);
+}
+
+async function parsePowderMountainLifts(meta) {
+  let lifts = [];
+
+  // Strategy 1: Official JSON API endpoint observed on powdermountain.com/conditions
+  try {
+    const apiResp = await fetchWithTimeout("https://powdermountain.com/api/conditions", {
+      headers: { "Accept": "application/json", "Referer": "https://powdermountain.com/conditions" }
+    }, 6500);
+    if (apiResp.ok) {
+      const data = await apiResp.json();
+      const walkLifts = (node) => {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) {
+          for (const item of node) {
+            if (item && typeof item === "object" && (item.name || item.title) && (item.status !== undefined || item.isOpen !== undefined || item.open !== undefined)) {
+              const nm = item.name || item.title;
+              if (item.trails !== undefined || item.hours !== undefined || /lift|express|ridge|timberline|sundown|sunrise|paradise|dmi|mary|village/i.test(nm)) {
+                const st = item.status !== undefined ? item.status : (item.isOpen || item.open ? "open" : "closed");
+                lifts.push({ name: nm, status: st, detail: item.hours || "" });
+              }
+            }
+          }
+          return;
+        }
+        for (const [k, v] of Object.entries(node)) {
+          if (/lift/i.test(k) && Array.isArray(v)) walkLifts(v);
+          else if (v && typeof v === "object") walkLifts(v);
+        }
+      };
+      walkLifts(data);
+    }
+  } catch (e) {}
+
+  // Strategy 2: Server-rendered HTML on powdermountain.com/conditions (#trail-status)
+  if (lifts.length === 0) {
+    const resp = await fetchWithTimeout(meta.url);
+    if (resp.ok) {
+      const html = await resp.text();
+      const btnMatches = html.matchAll(/<button[^>]*aria-controls="lift-\d+"[^>]*>([\s\S]*?)<\/button>/gi);
+      for (const m of btnMatches) {
+        const lines = stripHtmlToText(m[1]).split("\n").map(l => l.trim()).filter(Boolean);
+        const statusLine = lines.find(l => /^(Open|Closed|On Hold|Scheduled|Delayed|Hold)$/i.test(l));
+        const nameLine = lines.find(l => l !== statusLine && !/^\d{1,2}:\d{2}\s*[AP]M/i.test(l));
+        const hoursLine = lines.find(l => /\d{1,2}:\d{2}\s*[AP]M/i.test(l)) || "";
+        if (nameLine && statusLine) {
+          lifts.push({ name: nameLine, status: statusLine, detail: hoursLine });
+        }
+      }
+    }
+  }
+
+  return buildLiftEntry(meta, lifts);
+}
+
+async function fetchSkiUtahLiftCounts() {
+  const counts = {};
+  try {
+    const resp = await fetchWithTimeout("https://www.skiutah.com/snowreport", {}, 6500);
+    if (!resp.ok) return counts;
+    const text = stripHtmlToText(await resp.text()).replace(/\n/g, " ");
+    for (const meta of LIFT_RESORT_META) {
+      const re = new RegExp(meta.skiUtahName + "[\\s\\S]{0,1800}?(\\d+)\\s*\\/\\s*(\\d+)\\s*lifts?\\s*open", "i");
+      const m = text.match(re);
+      if (m) {
+        counts[meta.id] = { open: parseInt(m[1], 10), total: parseInt(m[2], 10) };
+      }
+    }
+  } catch (e) {}
+  return counts;
+}
+
+async function fetchLiftStatus() {
+  const tasks = [
+    parseAltaLifts(LIFT_RESORT_META[0]),
+    parseSnowbirdLifts(LIFT_RESORT_META[1]),
+    parseBrightonLifts(LIFT_RESORT_META[2]),
+    parseAlterraResort(LIFT_RESORT_META[3]),
+    parseParkCityLifts(LIFT_RESORT_META[4]),
+    parseAlterraResort(LIFT_RESORT_META[5]),
+    parseSnowbasinLifts(LIFT_RESORT_META[6]),
+    parsePowderMountainLifts(LIFT_RESORT_META[7]),
+    fetchSkiUtahLiftCounts()
+  ];
+
+  const settled = await Promise.allSettled(tasks);
+  const skiUtahCounts = settled[8].status === "fulfilled" ? settled[8].value : {};
+  const resorts = {};
+
+  for (let i = 0; i < LIFT_RESORT_META.length; i++) {
+    const meta = LIFT_RESORT_META[i];
+    const fallback = skiUtahCounts[meta.id] || { open: null, total: null };
+    if (settled[i].status === "fulfilled" && settled[i].value) {
+      const entry = settled[i].value;
+      if (entry.lifts.length === 0 && fallback.total !== null) {
+        entry.openCount = fallback.open;
+        entry.totalCount = fallback.total;
+        entry.source = "skiutah-count";
+      }
+      resorts[meta.id] = entry;
+    } else {
+      resorts[meta.id] = buildLiftEntry(meta, [], fallback.open, fallback.total, "unavailable");
+    }
+  }
+
+  return { updated: new Date().toISOString(), resorts };
 }

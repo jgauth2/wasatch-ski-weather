@@ -944,6 +944,190 @@
       .s-traction { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
       .s-neutral { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
 
+      /* LIFT STATUS CARD */
+      .lift-resort-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .lift-resort-item {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow: hidden;
+      }
+
+      .lift-resort-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        background: #f8fafc;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.15s ease;
+      }
+
+      .lift-resort-header:hover {
+        background: #f1f5f9;
+      }
+
+      .lift-resort-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex-wrap: wrap;
+      }
+
+      .lift-resort-name {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      .lift-count-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+
+      .lift-count-open {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+      }
+
+      .lift-count-closed {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+      }
+
+      .lift-count-hold {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fde68a;
+      }
+
+      .lift-resort-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .lift-resort-link {
+        font-size: 0.73rem;
+        font-weight: 600;
+        color: #0284c7;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .lift-resort-link:hover {
+        text-decoration: underline;
+      }
+
+      .lift-chevron {
+        font-size: 1rem;
+        color: #64748b;
+        transition: transform 0.2s ease;
+        line-height: 1;
+      }
+
+      .lift-resort-item.collapsed .lift-chevron {
+        transform: rotate(-90deg);
+      }
+
+      .lift-resort-item.collapsed .lift-resort-body {
+        display: none;
+      }
+
+      .lift-resort-body {
+        padding: 12px 14px;
+        border-top: 1px solid #e2e8f0;
+        background: #ffffff;
+      }
+
+      .lift-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px 14px;
+      }
+
+      .lift-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: #f8fafc;
+        border: 1px solid #eef2f7;
+        font-size: 0.8rem;
+      }
+
+      .lift-row-left {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .lift-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .dot-open { background: #16a34a; }
+      .dot-hold { background: #d97706; }
+      .dot-scheduled { background: #0284c7; }
+      .dot-closed { background: #94a3b8; }
+
+      .lift-name-wrap {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .lift-name {
+        font-weight: 600;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .lift-detail {
+        font-size: 0.67rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .lift-status-tag {
+        font-size: 0.66rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        flex-shrink: 0;
+      }
+
+      .tag-open { color: #166534; }
+      .tag-hold { color: #b45309; }
+      .tag-scheduled { color: #0369a1; }
+      .tag-closed { color: #64748b; }
+
       .signs-section {
         background: #f8fafc;
         padding: 16px;
@@ -1343,6 +1527,19 @@
         </div>
       </div>
 
+      <!-- 9B. LIFT STATUS (Auto-Collapsed) -->
+      <div id="card-lifts" class="card collapsed" style="grid-column: 1 / -1;">
+        <div class="card-header header-9" data-toggle-card="card-lifts">
+          <span class="h-title">Lift Status <span class="h-badge" id="lift-summary-badge">Live</span></span>
+          <div class="h-right"><span class="h-time" id="lift-sync-time">Live</span><span class="chevron">⌄</span></div>
+        </div>
+        <div class="card-body">
+          <div id="lift-status-container" class="lift-resort-list">
+            <div style="color:#64748b; font-size:0.84rem;">Loading live resort lift status...</div>
+          </div>
+        </div>
+      </div>
+
       <!-- 10. ROAD CONDITIONS & TRAVEL -->
       <div id="card-roads" class="card" style="grid-column: 1 / -1;">
         <div class="card-header header-10" data-toggle-card="card-roads">
@@ -1419,6 +1616,7 @@
           lat: 40.5883,
           lon: -111.6358,
           webcamUrl: "https://www.skiutah.com/resorts/alta/webcams",
+          liftUrl: "https://www.alta.com/lift-terrain-status",
           parkingTitle: "Alta",
           parkingUrl: "https://reserve.altaparking.com",
           parkingLinkText: "Parking & Road Info",
@@ -1433,6 +1631,7 @@
           lat: 40.5819,
           lon: -111.6552,
           webcamUrl: "https://www.snowbird.com/the-mountain/webcams/",
+          liftUrl: "https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/",
           parkingTitle: "Snowbird",
           parkingUrl: "https://www.snowbird.com/parking",
           parkingLinkText: "Parking Info",
@@ -1447,6 +1646,7 @@
           lat: 40.6003,
           lon: -111.5833,
           webcamUrl: "https://www.skiutah.com/resorts/brighton/webcams",
+          liftUrl: "https://www.brightonresort.com/conditions",
           parkingTitle: "Brighton",
           parkingUrl: "https://reservenski.parkbrightonresort.com",
           parkingLinkText: "Reservations & Info",
@@ -1461,6 +1661,7 @@
           lat: 40.6197,
           lon: -111.5911,
           webcamUrl: "https://www.skiutah.com/resorts/solitude/webcams",
+          liftUrl: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps",
           parkingTitle: "Solitude",
           parkingUrl: "https://reservenski.parksolitude.com",
           parkingLinkText: "Reservations & Info",
@@ -1489,6 +1690,7 @@
           lat: 40.6461,
           lon: -111.4980,
           webcamUrl: "https://www.skiutah.com/resorts/park-city-mountain/webcams",
+          liftUrl: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",
           parkingTitle: "Park City Mtn",
           parkingUrl: "https://www.parkcitymountain.com/plan-your-trip/getting-here/parking.aspx",
           parkingLinkText: "Reservations",
@@ -1503,6 +1705,7 @@
           lat: 40.6374,
           lon: -111.4783,
           webcamUrl: "https://www.skiutah.com/resorts/deer-valley-resort/webcams",
+          liftUrl: "https://www.deervalley.com/explore-the-mountain/mountain-report",
           parkingTitle: "Deer Valley",
           parkingUrl: "https://www.deervalley.com/plan-your-trip/getting-here",
           parkingLinkText: "Getting Here",
@@ -1517,6 +1720,7 @@
           lat: 41.2160,
           lon: -111.8569,
           webcamUrl: "https://www.snowbasin.com/the-mountain/web-cams/",
+          liftUrl: "https://www.snowbasin.com/The-Mountain/Mountain-Report",
           parkingTitle: "Snowbasin",
           parkingUrl: "https://www.snowbasin.com/getting-here/parking",
           parkingLinkText: "Parking Info",
@@ -1531,6 +1735,7 @@
           lat: 41.3790,
           lon: -111.7807,
           webcamUrl: "https://powdermountain.com/conditions",
+          liftUrl: "https://powdermountain.com/conditions",
           parkingTitle: "Powder Mountain",
           parkingUrl: "https://powdermountain.com/conditions",
           parkingLinkText: "Parking & Zones",
@@ -1753,6 +1958,12 @@
             { name: "Ogden Canyon (SR-39 / Powder Mtn)", text: "BLANK", url: "https://www.udottraffic.utah.gov/map#MessageSigns-6779" }
           ],
           updates: []
+        },
+        lifts: {
+          loaded: false,
+          updated: null,
+          byResort: {},
+          expandedResorts: new Set()
         }
       };
 
@@ -2452,6 +2663,23 @@
       }
 
       // Live UDOT Roads, Signs & Alerts (Netlify backend first, with GAS fallback)
+      async function fetchLiveLifts(forceRefresh = false) {
+        try {
+          const data = await fetchBackendRoute("lifts", forceRefresh);
+          if (data && data.resorts) {
+            state.lifts.byResort = data.resorts;
+            state.lifts.updated = data.updated || new Date().toISOString();
+            state.lifts.loaded = true;
+            renderLiftStatus();
+            return;
+          }
+        } catch (e) {
+          console.error("Lift status fetch error:", e);
+        }
+        state.lifts.loaded = true;
+        renderLiftStatus();
+      }
+
       async function fetchLiveRoads() {
         let gotBackendUpdates = false;
         try {
@@ -3183,6 +3411,118 @@
         });
       }
 
+      function renderLiftStatus() {
+        const container = document.getElementById("lift-status-container");
+        if (!container) return;
+
+        const filtered = getFilteredResorts().filter(r => r.id !== "spruces");
+        const badgeEl = document.getElementById("lift-summary-badge");
+        const timeEl = document.getElementById("lift-sync-time");
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div style="color:#64748b; font-size:0.84rem;">No lift-served resorts match the current filter.</div>`;
+          if (badgeEl) badgeEl.textContent = "0 Shown";
+          return;
+        }
+
+        let totalOpen = 0;
+        let totalLifts = 0;
+        let hasAnyCount = false;
+
+        filtered.forEach(r => {
+          const info = state.lifts.byResort[r.id];
+          if (info && typeof info.openCount === "number" && typeof info.totalCount === "number" && info.totalCount > 0) {
+            totalOpen += info.openCount;
+            totalLifts += info.totalCount;
+            hasAnyCount = true;
+          }
+        });
+
+        if (badgeEl) {
+          badgeEl.textContent = hasAnyCount ? `${totalOpen}/${totalLifts} Open` : (state.lifts.loaded ? `${filtered.length} Resorts` : "Live");
+        }
+        if (timeEl && state.lifts.updated) {
+          const d = new Date(state.lifts.updated);
+          if (!isNaN(d.getTime())) {
+            timeEl.textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          }
+        }
+
+        container.innerHTML = "";
+        filtered.forEach(r => {
+          const info = state.lifts.byResort[r.id] || {};
+          const lifts = Array.isArray(info.lifts) ? info.lifts : [];
+          const hasCounts = typeof info.openCount === "number" && typeof info.totalCount === "number" && info.totalCount > 0;
+          const countText = hasCounts
+            ? `${info.openCount}/${info.totalCount} Lifts Open`
+            : (state.lifts.loaded ? "View Official Status" : "Loading...");
+
+          const hasHoldOrSched = lifts.some(l => l.status === "hold" || l.status === "scheduled");
+          const pillClass = hasCounts && info.openCount > 0
+            ? "lift-count-open"
+            : (hasHoldOrSched ? "lift-count-hold" : "lift-count-closed");
+
+          const liftUrl = info.url || r.liftUrl || r.webcamUrl;
+          const isExpanded = state.lifts.expandedResorts.has(r.id);
+
+          const item = document.createElement("div");
+          item.className = "lift-resort-item" + (isExpanded ? "" : " collapsed");
+
+          const header = document.createElement("div");
+          header.className = "lift-resort-header";
+          header.innerHTML = `
+            <div class="lift-resort-left">
+              <span class="lift-resort-name">${r.name}</span>
+              <span class="region-tag">${r.regionLabel}</span>
+              <span class="lift-count-pill ${pillClass}">${countText}</span>
+            </div>
+            <div class="lift-resort-right">
+              <a class="lift-resort-link" href="${liftUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Lift Status ↗</a>
+              <span class="lift-chevron">⌄</span>
+            </div>
+          `;
+          header.addEventListener("click", () => {
+            const nowCollapsed = item.classList.toggle("collapsed");
+            if (nowCollapsed) state.lifts.expandedResorts.delete(r.id);
+            else state.lifts.expandedResorts.add(r.id);
+          });
+
+          const body = document.createElement("div");
+          body.className = "lift-resort-body";
+
+          if (lifts.length > 0) {
+            const grid = document.createElement("div");
+            grid.className = "lift-grid";
+            lifts.forEach(l => {
+              const st = l.status || "closed";
+              const label = st === "open" ? "Open" : st === "hold" ? "On Hold" : st === "scheduled" ? "Scheduled" : "Closed";
+              const row = document.createElement("div");
+              row.className = "lift-row";
+              row.innerHTML = `
+                <div class="lift-row-left">
+                  <span class="lift-dot dot-${st}"></span>
+                  <div class="lift-name-wrap">
+                    <span class="lift-name" title="${l.name}">${l.name}</span>
+                    ${l.detail ? `<span class="lift-detail" title="${l.detail}">${l.detail}</span>` : ""}
+                  </div>
+                </div>
+                <span class="lift-status-tag tag-${st}">${label}</span>
+              `;
+              grid.appendChild(row);
+            });
+            body.appendChild(grid);
+          } else if (!state.lifts.loaded) {
+            body.innerHTML = `<div style="font-size:0.8rem; color:#64748b;">Loading live lift list for ${r.name}...</div>`;
+          } else {
+            body.innerHTML = `<div style="font-size:0.8rem; color:#64748b;">Individual lift list unavailable from live feed right now. <a href="${liftUrl}" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:600; text-decoration:underline;">Check ${r.name} Lift Status ↗</a></div>`;
+          }
+
+          item.appendChild(header);
+          item.appendChild(body);
+          container.appendChild(item);
+        });
+      }
+
       function renderRoads() {
         const tbody = document.getElementById("road-table-body");
         tbody.innerHTML = "";
@@ -3248,6 +3588,7 @@
         renderTelemetry();
         renderForecast();
         renderWebcams();
+        renderLiftStatus();
         renderRoads();
         renderParking();
       }
@@ -3327,6 +3668,7 @@
           fetchDirectNwsResorts(),
           fetchLivePlumesImage(),
           fetchLiveWebcams(forceRefresh),
+          fetchLiveLifts(forceRefresh),
           fetchLiveRoads()
         ]).then(() => {
           statusEl.textContent = "Live Synced " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
