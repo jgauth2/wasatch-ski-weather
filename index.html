@@ -965,6 +965,27 @@
         gap: 12px;
       }
 
+      .sign-link {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.15s ease;
+      }
+
+      .sign-link:hover {
+        transform: translateY(-2px);
+      }
+
+      .sign-link:hover .sign-box {
+        border-color: #3b82f6;
+        box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(37, 99, 235, 0.18);
+      }
+
+      .sign-link:hover .sign-label {
+        color: #1d4ed8;
+        text-decoration: underline;
+      }
+
       .sign-box {
         background: #1e293b;
         border-radius: 6px;
@@ -977,6 +998,7 @@
         min-height: 76px;
         border: 2px solid #334155;
         box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
       }
 
       .sign-text {
@@ -1522,21 +1544,23 @@
       // Sourced live Powder Mountain webcams (Mountain cams, Snow Stake cam, and UDOT SR-158 highway cams)
       const POWDER_MOUNTAIN_WEBCAMS = [
         {
+          title: "Powder Mountain Snow Stake",
+          url: "https://ots-webcams.s3.amazonaws.com/325/25945/2026-12-17_1633/la.jpg",
+          link: "https://powdermountain.com/conditions#webcams"
+        },
+        {
           title: "Lightning Ridge (8,900')",
-          url: "https://storage.googleapis.com/prism-cam-00109/2026/11/06/15-26/720.jpg",
-          fallbackUrl: "https://ots-webcams.s3.amazonaws.com/325/25620/2026-11-05_2104/la.jpg",
+          url: "https://ots-webcams.s3.amazonaws.com/325/25620/2026-12-17_1633/la.jpg",
           link: "https://powdermountain.com/conditions#webcams"
         },
         {
           title: "Hidden Lake Express",
-          url: "https://storage.googleapis.com/prism-cam-00112/2026/11/06/15-27/720.jpg",
-          fallbackUrl: "https://storage.googleapis.com/prism-cam-00109/2026/11/06/15-26/720.jpg",
+          url: "https://ots-webcams.s3.amazonaws.com/325/25621/2026-12-17_1534/la.jpg",
           link: "https://powdermountain.com/conditions#webcams"
         },
         {
           title: "Timberline Base & Lodge",
-          url: "https://storage.googleapis.com/prism-cam-00113/2026/11/06/15-29/720.jpg",
-          fallbackUrl: "https://www.skiresort-service.com/typo3temp/_processed_/_cams_/webcam_74056.jpg",
+          url: "https://ots-webcams.s3.amazonaws.com/325/25622/2026-12-17_1633/la.jpg",
           link: "https://powdermountain.com/conditions#webcams"
         },
         {
@@ -1563,15 +1587,16 @@
         "Snowbird": [
           { title: "Snowbird Snow Stake", url: "https://b15.hdrelay.com/camera/8611e276-7ee5-42c0-b8cd-d9e1890e1cd4/snapshot", fallbackUrl: "https://manage.hdrelay.com/snapshot/544432bd-3910-4888-aa9f-14b6f51a7eb5", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
           { title: "Peruvian Gulch", url: "https://manage.hdrelay.com/snapshot/544432bd-3910-4888-aa9f-14b6f51a7eb5", fallbackUrl: "https://b15.hdrelay.com/camera/8611e276-7ee5-42c0-b8cd-d9e1890e1cd4/snapshot", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
-          { title: "Mineral Basin", url: "https://manage.hdrelay.com/snapshot/5780754f-8da1-4223-ab8a-6755d84cbc10", fallbackUrl: "https://manage.hdrelay.com/snapshot/db2a69c5-66e9-4c48-a713-919eaf191fc1", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
+          { title: "Tram Bullpen", url: "https://ots-webcams.s3.amazonaws.com/404/24551/2026-12-17_1633/la.jpg", fallbackUrl: "https://manage.hdrelay.com/snapshot/db2a69c5-66e9-4c48-a713-919eaf191fc1", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
           { title: "Little Cloud", url: "https://manage.hdrelay.com/snapshot/db2a69c5-66e9-4c48-a713-919eaf191fc1", fallbackUrl: "https://manage.hdrelay.com/snapshot/5780754f-8da1-4223-ab8a-6755d84cbc10", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" }
         ],
         "Brighton": [
-          { title: "Molly Greens & Parking Lot", url: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
-          { title: "Top of Crest 6", url: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+          { title: "Molly Greens View", url: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+          { title: "Top of Crest 6", url: "https://i.ytimg.com/vi/Zv8HYwaXjBg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Zv8HYwaXjBg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
           { title: "Milly Express", url: "https://i.ytimg.com/vi/N-d3MuOagLg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/N-d3MuOagLg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
-          { title: "Explorer Lift", url: "https://i.ytimg.com/vi/vMwQRjIfqtA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/vMwQRjIfqtA/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
-          { title: "Majestic & Base", url: "https://i.ytimg.com/vi/Zv8HYwaXJbg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Zv8HYwaXJbg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" }
+          { title: "Explorer Lift", url: "https://i.ytimg.com/vi/vMwQRjlfqtA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/vMwQRjlfqtA/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+          { title: "Majestic Uphill", url: "https://i.ytimg.com/vi/Y4jUF38n3gM/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Y4jUF38n3gM/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+          { title: "Parking Lot", url: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" }
         ],
         "Solitude": [
           { title: "Solitude Snow Stake", url: "https://i.ytimg.com/vi/lkEM6EC8NVA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/lkEM6EC8NVA/hqdefault.jpg", link: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" },
@@ -1585,7 +1610,7 @@
           { title: "High Meadow", url: "https://ots-webcams.s3.amazonaws.com/314/25736/2026-11-06_2234/la.jpg", fallbackUrl: "https://ots-webcams.s3.amazonaws.com/314/25187/2026-11-06_2234/la.jpg", link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" }
         ],
         "Deer Valley": [
-          { title: "Deer Valley Snow Stake (Ontario)", url: "https://i.ytimg.com/vi/hqMqpZFHj0M/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/hqMqpZFHj0M/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
+          { title: "Deer Valley Snow Stake (Ontario)", url: "https://i.ytimg.com/vi/4vi7EiWba7E/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4vi7EiWba7E/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
           { title: "Silver Lake Lodge", url: "https://i.ytimg.com/vi/uE_ent5rC3Y/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uE_ent5rC3Y/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
           { title: "Snow Park Lodge", url: "https://i.ytimg.com/vi/E7Hh7Q6qIKk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/E7Hh7Q6qIKk/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
           { title: "Flagstaff Mountain", url: "https://i.ytimg.com/vi/iNdfTLilLlU/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/iNdfTLilLlU/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
@@ -1721,10 +1746,11 @@
             { id: "sr158", name: "Powder Mountain Rd", sub: "SR-158 / SR-226 (Ogden Valley)", weather: "--", surface: "--", status: "OPEN", badge: "s-open", region: "ogden" }
           ],
           signs: [
-            { name: "BCC Approach (6200 S)", text: "BLANK" },
-            { name: "Big Cottonwood (Mouth)", text: "BLANK" },
-            { name: "LCC Approach (Wasatch)", text: "BLANK" },
-            { name: "Little Cottonwood (Mouth)", text: "BLANK" }
+            { name: "BCC Approach (6200 S)", text: "BLANK", url: "https://www.udottraffic.utah.gov/map#MessageSigns-6876" },
+            { name: "Big Cottonwood (Mouth)", text: "BLANK", url: "https://www.udottraffic.utah.gov/map#MessageSigns-6877" },
+            { name: "LCC Approach (Wasatch)", text: "BLANK", url: "https://www.udottraffic.utah.gov/map#MessageSigns-6794" },
+            { name: "Little Cottonwood (Mouth)", text: "BLANK", url: "https://www.udottraffic.utah.gov/map#MessageSigns-6875" },
+            { name: "Ogden Canyon (SR-39 / Powder Mtn)", text: "BLANK", url: "https://www.udottraffic.utah.gov/map#MessageSigns-6779" }
           ],
           updates: []
         }
@@ -2425,47 +2451,17 @@
         renderWebcams();
       }
 
-      // Live UDOT Roads & RSS Updates
+      // Live UDOT Roads, Signs & Alerts (Netlify backend first, with GAS fallback)
       async function fetchLiveRoads() {
+        let gotBackendUpdates = false;
         try {
-          const rssResp = await fetch(UDOT_RSS_URL);
-          const rssData = await rssResp.json();
-          if (rssData.status === "ok" && Array.isArray(rssData.items)) {
-            let bcc = "OPEN", lcc = "OPEN", bccB = "s-open", lccB = "s-open";
-            const getStatus = (text) => {
-              if (text.includes("closed")) return { s: "CLOSED", b: "s-closed" };
-              if (text.includes("traction")) {
-                if (text.includes("lifted") || text.includes("removed") || text.includes("ended")) return { s: "OPEN", b: "s-open" };
-                return { s: "TRACTION LAW", b: "s-traction" };
-              }
-              return null;
-            };
-            let bccFound = false, lccFound = false;
-            for (let i = 0; i < Math.min(rssData.items.length, 5); i++) {
-              const txt = (rssData.items[i].title + " " + rssData.items[i].description).toLowerCase();
-              if (!bccFound && (txt.includes("bcc") || txt.includes("sr-190"))) {
-                const res = getStatus(txt); if (res) { bcc = res.s; bccB = res.b; bccFound = true; }
-              }
-              if (!lccFound && (txt.includes("lcc") || txt.includes("sr-210"))) {
-                const res = getStatus(txt); if (res) { lcc = res.s; lccB = res.b; lccFound = true; }
-              }
-            }
-            state.roads.routes.forEach(r => {
-              if (r.id === "bcc") { r.status = bcc; r.badge = bccB; }
-              if (r.id === "lcc") { r.status = lcc; r.badge = lccB; }
-            });
-            state.roads.updates = rssData.items.slice(0, 2).map(i =>
-              i.description.replace(/<[^>]*>/g, "").replace(/The post.*?(\.|$)/gi, "").trim()
-            );
-            renderRoads();
+          let data = await fetchBackendRoute("roads");
+          if (!data || data.error || (!data.routes && !data.signs)) {
+            const url = GAS_ROADS_URL + "?t=" + new Date().getTime();
+            const resp = await fetch(url);
+            data = await resp.json();
           }
-        } catch (e) {}
-
-        try {
-          const url = GAS_ROADS_URL + "?t=" + new Date().getTime();
-          const resp = await fetch(url);
-          const data = await resp.json();
-          if (data.routes) {
+          if (data && Array.isArray(data.routes)) {
             data.routes.forEach(rt => {
               const target = state.roads.routes.find(x => x.id === rt.id);
               if (target) {
@@ -2474,11 +2470,71 @@
               }
             });
           }
-          if (data.signs) {
-            state.roads.signs = data.signs;
+          if (data && Array.isArray(data.signs) && data.signs.length > 0) {
+            const defaultUrlsByName = {
+              "BCC Approach (6200 S)": "https://www.udottraffic.utah.gov/map#MessageSigns-6876",
+              "Big Cottonwood (Mouth)": "https://www.udottraffic.utah.gov/map#MessageSigns-6877",
+              "LCC Approach (Wasatch)": "https://www.udottraffic.utah.gov/map#MessageSigns-6794",
+              "Little Cottonwood (Mouth)": "https://www.udottraffic.utah.gov/map#MessageSigns-6875",
+              "Ogden Canyon (SR-39 / Powder Mtn)": "https://www.udottraffic.utah.gov/map#MessageSigns-6779"
+            };
+            state.roads.signs = data.signs.map(s => ({
+              ...s,
+              url: s.url || defaultUrlsByName[s.name] || "https://www.udottraffic.utah.gov/messagesigns"
+            }));
+          }
+          if (data && Array.isArray(data.updates)) {
+            gotBackendUpdates = true;
+            if (data.updates.length > 0) {
+              let bcc = "OPEN", lcc = "OPEN", bccB = "s-open", lccB = "s-open";
+              const getStatus = (text) => {
+                if (text.includes("closed")) return { s: "CLOSED", b: "s-closed" };
+                if (text.includes("traction")) {
+                  if (text.includes("lifted") || text.includes("removed") || text.includes("ended")) return { s: "OPEN", b: "s-open" };
+                  return { s: "TRACTION LAW", b: "s-traction" };
+                }
+                return null;
+              };
+              let bccFound = false, lccFound = false;
+              for (const u of data.updates) {
+                const txt = u.toLowerCase();
+                if (!bccFound && (txt.includes("bcc") || txt.includes("sr-190") || txt.includes("big cottonwood"))) {
+                  const res = getStatus(txt); if (res) { bcc = res.s; bccB = res.b; bccFound = true; }
+                }
+                if (!lccFound && (txt.includes("lcc") || txt.includes("sr-210") || txt.includes("little cottonwood"))) {
+                  const res = getStatus(txt); if (res) { lcc = res.s; lccB = res.b; lccFound = true; }
+                }
+              }
+              state.roads.routes.forEach(r => {
+                if (r.id === "bcc") { r.status = bcc; r.badge = bccB; }
+                if (r.id === "lcc") { r.status = lcc; r.badge = lccB; }
+              });
+              state.roads.updates = data.updates.slice(0, 3);
+            } else {
+              state.roads.updates = ["No active UDOT road alerts or closures — canyons open. Check @udotcottonwoods for live Instagram Stories."];
+            }
           }
           renderRoads();
-        } catch (e) {}
+        } catch (e) {
+          console.error("Roads fetch error:", e);
+        }
+
+        if (!gotBackendUpdates) {
+          try {
+            const rssResp = await fetch(UDOT_RSS_URL);
+            const rssData = await rssResp.json();
+            if (rssData.status === "ok" && Array.isArray(rssData.items) && rssData.items.length > 0) {
+              state.roads.updates = rssData.items.slice(0, 2).map(i =>
+                i.description.replace(/<[^>]*>/g, "").replace(/The post.*?(\.|$)/gi, "").trim()
+              );
+            } else {
+              state.roads.updates = ["No active UDOT road alerts or closures — canyons open. Check @udotcottonwoods for live Instagram Stories."];
+            }
+          } catch (e) {
+            state.roads.updates = ["No active UDOT road alerts or closures — canyons open. Check @udotcottonwoods for live Instagram Stories."];
+          }
+          renderRoads();
+        }
       }
 
       // =========================================================================
@@ -3142,11 +3198,12 @@
         const sg = document.getElementById("sign-grid");
         sg.innerHTML = "";
         state.roads.signs.forEach(s => {
+          const signUrl = s.url || "https://www.udottraffic.utah.gov/messagesigns";
           sg.innerHTML += `
-            <div>
+            <a class="sign-link" href="${signUrl}" target="_blank" rel="noopener noreferrer" title="View ${s.name} on UDOT Traffic">
               <div class="sign-box"><span class="sign-text">${s.text}</span></div>
-              <span class="sign-label">${s.name}</span>
-            </div>`;
+              <span class="sign-label">${s.name} ↗</span>
+            </a>`;
         });
 
         const upd = document.getElementById("updates-content");

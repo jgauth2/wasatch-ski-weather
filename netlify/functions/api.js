@@ -616,8 +616,17 @@ async function fetchRoadsAndSigns() {
   const apiKey = process.env.UDOT_API_KEY || "f56a96c694004ad48dca8b028e8d6d1a";
   const condUrl = `https://prod-ut.ibi511.com/api/v2/get/roadconditions?key=${apiKey}`;
   const signUrl = `https://prod-ut.ibi511.com/api/v2/get/messagesigns?key=${apiKey}`;
+  const alertUrl = `https://prod-ut.ibi511.com/api/v2/get/alerts?key=${apiKey}`;
+  const eventUrl = `https://prod-ut.ibi511.com/api/v2/get/event?key=${apiKey}`;
+  const udotFeedUrl = "https://cottonwoodcanyons.udot.utah.gov/category/instagram-stories/feed/";
 
-  const [condResp, signResp] = await Promise.allSettled([fetch(condUrl), fetch(signUrl)]);
+  const [condResp, signResp, alertResp, eventResp, feedResp] = await Promise.allSettled([
+    fetch(condUrl),
+    fetch(signUrl),
+    fetch(alertUrl),
+    fetch(eventUrl),
+    fetch(udotFeedUrl, { headers: { "User-Agent": "WasatchSkiWeather/1.0" } })
+  ]);
 
   const findItem = (items, keywords) => {
     for (const item of items) {
@@ -652,32 +661,86 @@ async function fetchRoadsAndSigns() {
   if (signResp.status === "fulfilled" && signResp.value.ok) {
     const sData = await signResp.value.json();
     const sItems = Array.isArray(sData) ? sData : (sData.result || []);
-    const getSign = (keywords, name) => {
-      const item = findItem(sItems, keywords);
+    const getSign = (keywords, name, fallbackKeywords, defaultUrl) => {
+      let item = findItem(sItems, keywords);
+      if (!item && fallbackKeywords) item = findItem(sItems, fallbackKeywords);
       let text = "BLANK";
       if (item && Array.isArray(item.Messages)) {
-        const real = item.Messages.filter(m => m !== "NO_MESSAGE").map(m => m.replace(/<[^>]*>/g, "").trim());
+        const real = item.Messages.filter(m => m && m !== "NO_MESSAGE").map(m => m.replace(/<[^>]*>/g, "").trim()).filter(Boolean);
         if (real.length > 0) text = real.join("\n");
       }
-      return { name, text };
+      const rawId = item && (item.Id || item.id);
+      const numericId = rawId && /^\d+$/.test(String(rawId).trim()) ? String(rawId).trim() : null;
+      const url = defaultUrl || (numericId ? `https://www.udottraffic.utah.gov/map#MessageSigns-${numericId}` : "https://www.udottraffic.utah.gov/messagesigns");
+      return { name, text, url };
     };
     signs = [
-      getSign(["6200 S", "190"], "BCC Approach (6200 S)"),
-      getSign(["Mouth", "190"], "Big Cottonwood (Mouth)"),
-      getSign(["ADX--73248"], "LCC Approach (Wasatch)"),
-      getSign(["Mouth", "210"], "Little Cottonwood (Mouth)")
+      getSign(["6200 S", "190"], "BCC Approach (6200 S)", null, "https://www.udottraffic.utah.gov/map#MessageSigns-6876"),
+      getSign(["Mouth", "190"], "Big Cottonwood (Mouth)", null, "https://www.udottraffic.utah.gov/map#MessageSigns-6877"),
+      getSign(["ADX--73248"], "LCC Approach (Wasatch)", ["Wasatch", "210"], "https://www.udottraffic.utah.gov/map#MessageSigns-6794"),
+      getSign(["Mouth", "210"], "Little Cottonwood (Mouth)", null, "https://www.udottraffic.utah.gov/map#MessageSigns-6875"),
+      getSign(["Harrison", "39"], "Ogden Canyon (SR-39 / Powder Mtn)", ["Ogden Canyon", "39"], "https://www.udottraffic.utah.gov/map#MessageSigns-6779")
     ];
   }
 
-  return { status: "success", routes, signs };
+  // Live UDOT Cottonwood & Ogden Canyon Alerts / Status Updates (replaces unreliable rss2json)
+  const updates = [];
+  const canyonRegex = /(sr-?190|sr-?210|sr-?158|sr-?39|big cottonwood|little cottonwood|parley|ogden canyon|powder mtn|powder mountain|alta|snowbird|brighton|solitude|traction law)/i;
+
+  if (alertResp.status === "fulfilled" && alertResp.value.ok) {
+    try {
+      const aData = await alertResp.value.json();
+      const aItems = Array.isArray(aData) ? aData : (aData.result || []);
+      for (const a of aItems) {
+        const msg = (a.Message || a.Description || a.Title || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        if (msg && canyonRegex.test(msg) && !updates.includes(msg)) {
+          updates.push(msg);
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (eventResp.status === "fulfilled" && eventResp.value.ok) {
+    try {
+      const eData = await eventResp.value.json();
+      const eItems = Array.isArray(eData) ? eData : (eData.result || []);
+      for (const ev of eItems) {
+        const rd = (ev.RoadwayName || "") + " " + (ev.Description || "") + " " + (ev.Location || "");
+        if (canyonRegex.test(rd)) {
+          const line = ((ev.RoadwayName ? ev.RoadwayName + ": " : "") + (ev.Description || ev.EventType || "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+          if (line && !updates.includes(line)) updates.push(line);
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (feedResp.status === "fulfilled" && feedResp.value.ok) {
+    try {
+      const xml = await feedResp.value.text();
+      const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+      for (const block of itemMatches.slice(0, 3)) {
+        const titleM = block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i);
+        const descM = block.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i);
+        const raw = ((titleM ? titleM[1] : "") + " " + (descM ? descM[1] : ""))
+          .replace(/<[^>]*>/g, " ")
+          .replace(/The post[\s\S]*?appeared first[\s\S]*/i, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (raw && !updates.includes(raw)) updates.push(raw);
+      }
+    } catch (e) {}
+  }
+
+  return { status: "success", routes, signs, updates: updates.slice(0, 4) };
 }
 
 async function fetchWebcams() {
   const pages = await Promise.allSettled([
-    fetch("https://powdermountain.com/conditions").then(r => r.ok ? r.text() : ""),
     fetch("https://www.onthesnow.com/utah/alta-ski-area/webcams").then(r => r.ok ? r.text() : ""),
+    fetch("https://www.onthesnow.com/utah/snowbird/webcams").then(r => r.ok ? r.text() : ""),
     fetch("https://www.onthesnow.com/utah/park-city-mountain-resort/webcams").then(r => r.ok ? r.text() : ""),
-    fetch("https://www.onthesnow.com/utah/snowbasin/webcams").then(r => r.ok ? r.text() : "")
+    fetch("https://www.onthesnow.com/utah/snowbasin/webcams").then(r => r.ok ? r.text() : ""),
+    fetch("https://www.onthesnow.com/utah/powder-mountain/webcams").then(r => r.ok ? r.text() : "")
   ]);
   const allHtml = pages.map(p => p.status === "fulfilled" ? p.value : "").join("\n");
 
@@ -685,30 +748,27 @@ async function fetchWebcams() {
     const m = allHtml.match(new RegExp("https://ots-webcams\\.s3\\.amazonaws\\.com/\\d+/" + id + "/[^\"'\\s]+/la\\.jpg"));
     return m ? m[0] : fb;
   };
-  const getPrism = (id, fb) => {
-    const m = allHtml.match(new RegExp("storage\\.googleapis\\.com/prism-cam-00" + id + "/[^\"'\\s)]+720\\.jpg"));
-    return m ? "https://" + m[0] : fb;
-  };
 
   const resorts = {
     "Alta": [
-      { title: "Alta Snow Stake (Collins 9,660')", url: getOts("24722", "https://ots-webcams.s3.amazonaws.com/10/24722/2026-11-06_2233/la.jpg"), link: "https://www.alta.com/weather" },
-      { title: "Mount Baldy", url: getOts("25944", "https://ots-webcams.s3.amazonaws.com/10/25944/2026-11-06_2234/la.jpg"), link: "https://www.alta.com/weather" },
-      { title: "Albion Basin", url: getOts("19861", "https://ots-webcams.s3.amazonaws.com/10/19861/2026-11-06_2233/la.jpg"), link: "https://www.alta.com/weather" },
-      { title: "Mount Superior", url: getOts("19865", "https://ots-webcams.s3.amazonaws.com/10/19865/2026-11-06_2233/la.jpg"), link: "https://www.alta.com/weather" }
+      { title: "Alta Snow Stake (Collins 9,660')", url: getOts("24722", "https://ots-webcams.s3.amazonaws.com/10/24722/2026-12-17_1633/la.jpg"), link: "https://www.alta.com/weather" },
+      { title: "Mount Baldy", url: getOts("25944", "https://ots-webcams.s3.amazonaws.com/10/25944/2026-12-17_1633/la.jpg"), link: "https://www.alta.com/weather" },
+      { title: "Albion Basin", url: getOts("19861", "https://ots-webcams.s3.amazonaws.com/10/19861/2026-12-17_1633/la.jpg"), link: "https://www.alta.com/weather" },
+      { title: "Mount Superior", url: getOts("19865", "https://ots-webcams.s3.amazonaws.com/10/19865/2026-12-17_1633/la.jpg"), link: "https://www.alta.com/weather" }
     ],
     "Snowbird": [
       { title: "Snowbird Snow Stake", url: "https://b15.hdrelay.com/camera/8611e276-7ee5-42c0-b8cd-d9e1890e1cd4/snapshot", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
       { title: "Peruvian Gulch", url: "https://manage.hdrelay.com/snapshot/544432bd-3910-4888-aa9f-14b6f51a7eb5", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
-      { title: "Mineral Basin", url: "https://manage.hdrelay.com/snapshot/5780754f-8da1-4223-ab8a-6755d84cbc10", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
+      { title: "Tram Bullpen", url: getOts("24551", "https://ots-webcams.s3.amazonaws.com/404/24551/2026-12-17_1633/la.jpg"), link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
       { title: "Little Cloud", url: "https://manage.hdrelay.com/snapshot/db2a69c5-66e9-4c48-a713-919eaf191fc1", link: "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" }
     ],
     "Brighton": [
-      { title: "Molly Greens & Parking Lot", url: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
-      { title: "Top of Crest 6", url: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Molly Greens View", url: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uZ24vqOWEkQ/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Top of Crest 6", url: "https://i.ytimg.com/vi/Zv8HYwaXjBg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Zv8HYwaXjBg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
       { title: "Milly Express", url: "https://i.ytimg.com/vi/N-d3MuOagLg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/N-d3MuOagLg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
-      { title: "Explorer Lift", url: "https://i.ytimg.com/vi/vMwQRjIfqtA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/vMwQRjIfqtA/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
-      { title: "Majestic & Base", url: "https://i.ytimg.com/vi/Zv8HYwaXJbg/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Zv8HYwaXJbg/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" }
+      { title: "Explorer Lift", url: "https://i.ytimg.com/vi/vMwQRjlfqtA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/vMwQRjlfqtA/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Majestic Uphill", url: "https://i.ytimg.com/vi/Y4jUF38n3gM/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/Y4jUF38n3gM/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" },
+      { title: "Parking Lot", url: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4a-3iEM7bHk/hqdefault.jpg", link: "https://www.brightonresort.com/conditions#cams" }
     ],
     "Solitude": [
       { title: "Solitude Snow Stake", url: "https://i.ytimg.com/vi/lkEM6EC8NVA/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/lkEM6EC8NVA/hqdefault.jpg", link: "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps" },
@@ -718,11 +778,11 @@ async function fetchWebcams() {
     ],
     "Park City": [
       { title: "Park City Snow Stake (Canyons)", url: "https://www.skiutah.com/files/blob/webcam/2101381079", link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" },
-      { title: "Lookout Cabin", url: getOts("25187", "https://ots-webcams.s3.amazonaws.com/314/25187/2026-11-06_2234/la.jpg"), link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" },
-      { title: "High Meadow", url: getOts("25736", "https://ots-webcams.s3.amazonaws.com/314/25736/2026-11-06_2234/la.jpg"), link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" }
+      { title: "Lookout Cabin", url: getOts("25187", "https://ots-webcams.s3.amazonaws.com/314/25187/2026-12-17_1633/la.jpg"), link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" },
+      { title: "High Meadow", url: getOts("25736", "https://ots-webcams.s3.amazonaws.com/314/25736/2026-12-17_1633/la.jpg"), link: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx" }
     ],
     "Deer Valley": [
-      { title: "Deer Valley Snow Stake (Ontario)", url: "https://i.ytimg.com/vi/hqMqpZFHj0M/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/hqMqpZFHj0M/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
+      { title: "Deer Valley Snow Stake (Ontario)", url: "https://i.ytimg.com/vi/4vi7EiWba7E/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/4vi7EiWba7E/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
       { title: "Silver Lake Lodge", url: "https://i.ytimg.com/vi/uE_ent5rC3Y/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/uE_ent5rC3Y/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
       { title: "Snow Park Lodge", url: "https://i.ytimg.com/vi/E7Hh7Q6qIKk/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/E7Hh7Q6qIKk/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
       { title: "Flagstaff Mountain", url: "https://i.ytimg.com/vi/iNdfTLilLlU/hqdefault_live.jpg", fallbackUrl: "https://i.ytimg.com/vi/iNdfTLilLlU/hqdefault.jpg", link: "https://www.deervalley.com/explore-the-mountain/webcams" },
@@ -730,15 +790,16 @@ async function fetchWebcams() {
     ],
     "Snowbasin": [
       { title: "Snowbasin Snow Stake (~8,000')", url: "https://www.skiutah.com/files/blob/webcam/548931577", link: "https://www.snowbasin.com/the-mountain/web-cams/" },
-      { title: "Mt. Ogden (9,570')", url: getOts("23120", "https://ots-webcams.s3.amazonaws.com/403/23120/2026-11-06_2233/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
-      { title: "John Paul Lodge", url: getOts("25715", "https://ots-webcams.s3.amazonaws.com/403/25715/2026-11-06_2234/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
-      { title: "Earl's Plaza", url: getOts("25716", "https://ots-webcams.s3.amazonaws.com/403/25716/2026-11-06_2234/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
-      { title: "Needles Lodge", url: getOts("25717", "https://ots-webcams.s3.amazonaws.com/403/25717/2026-11-06_2234/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" }
+      { title: "Mt. Ogden (9,570')", url: getOts("23120", "https://ots-webcams.s3.amazonaws.com/403/23120/2026-12-17_1633/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "John Paul Lodge", url: getOts("25715", "https://ots-webcams.s3.amazonaws.com/403/25715/2026-12-17_1633/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "Earl's Plaza", url: getOts("25716", "https://ots-webcams.s3.amazonaws.com/403/25716/2026-12-17_1633/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" },
+      { title: "Needles Lodge", url: getOts("25717", "https://ots-webcams.s3.amazonaws.com/403/25717/2026-12-17_1633/la.jpg"), link: "https://www.snowbasin.com/the-mountain/web-cams/" }
     ],
     "Powder Mountain": [
-      { title: "Lightning Ridge (8,900')", url: getPrism("109", "https://storage.googleapis.com/prism-cam-00109/2026/11/06/15-26/720.jpg"), link: "https://powdermountain.com/conditions#webcams" },
-      { title: "Hidden Lake Express", url: getPrism("112", "https://storage.googleapis.com/prism-cam-00112/2026/11/06/15-27/720.jpg"), link: "https://powdermountain.com/conditions#webcams" },
-      { title: "Timberline Base & Lodge", url: getPrism("113", "https://storage.googleapis.com/prism-cam-00113/2026/11/06/15-29/720.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Powder Mountain Snow Stake", url: getOts("25945", "https://ots-webcams.s3.amazonaws.com/325/25945/2026-12-17_1633/la.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Lightning Ridge (8,900')", url: getOts("25620", "https://ots-webcams.s3.amazonaws.com/325/25620/2026-12-17_1633/la.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Hidden Lake Express", url: getOts("25621", "https://ots-webcams.s3.amazonaws.com/325/25621/2026-12-17_1534/la.jpg"), link: "https://powdermountain.com/conditions#webcams" },
+      { title: "Timberline Base & Lodge", url: getOts("25622", "https://ots-webcams.s3.amazonaws.com/325/25622/2026-12-17_1633/la.jpg"), link: "https://powdermountain.com/conditions#webcams" },
       { title: "Road | SR-158 @ Powder Mtn (MP 11.6)", url: "https://udottraffic.utah.gov/1_devices/sr-158-mp11.gif", link: "https://powdermountain.com/conditions#webcams" },
       { title: "Road | SR-158 Canyon Climb (MP 8.3)", url: "https://www.udottraffic.utah.gov/map/Cctv/166786", link: "https://udottraffic.utah.gov/" }
     ]
